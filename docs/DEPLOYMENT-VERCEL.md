@@ -1,6 +1,6 @@
 # Vercel deployment plan
 
-Status: web and Telegram are deployed at https://instagram-handler.vercel.app. Release `dpl_5coZ3e8GWSgjkV9obVf37eE2drAm` is READY. Production migrations completed; health/readiness return 200 in an anonymous isolated browser. The dedicated bot `@Insstaa98_bot` has its secret-protected webhook registered and its authenticated owner `/help` check passed. The one-time setup flag is now 0. Media storage, large-video adaptation, always-on worker, Meta authorization and live generation providers remain pending. DRY_RUN remains 1.
+Status: Buffer release `dpl_3GgY4TTkajUZWRGT9kgn6wJDew8Q` (application commit `67c72d8`) is READY at https://instagram-handler.vercel.app. Production migrations completed through 0007. Anonymous health/readiness return 200 and the app opens owner login. R2 environment setup is complete; object access is untested. Buffer key/channel, worker hosting, generation providers and a real publication pilot remain pending. DRY_RUN=1.
 
 Earlier checkpoints below document setup history; this status is the current verified state.
 
@@ -111,3 +111,7 @@ Production release `dpl_B99QYUqfg8SuUW2QTo6AK8mQAHrK` is READY on https://instag
 ## Buffer branch (not deployed)
 
 `feature/buffer-publishing` adds migration 0007, Buffer channel selection and due-worker publishing through a server-only BUFFER_API_KEY configured on both hosts. Follow [BUFFER.md](./BUFFER.md) before release. Local verification passed 96 tests, typecheck, lint and build; browser verification is blocked by local socket permissions. Current production remains unchanged. R2 credentials are present in Vercel, but successful redeployment/storage access is still unverified.
+
+## Buffer release verification
+
+Released application commit `67c72d8` on 10 November 2026. Cloud migrations, compilation and build passed; primary alias assigned. Anonymous health/readiness 200, root/Settings redirect to login, unsigned Telegram 401. No Buffer API key is configured yet. See [BUFFER.md](./BUFFER.md) for the remaining setup. The prior “not deployed” entry records the implementation checkpoint before this release.
