@@ -1,5 +1,9 @@
 import type { Database } from "../db";
-import { reserve, settle } from "../costs/ledger";
+import { reserve, reserveFreeGemini, settle } from "../costs/ledger";
+import {
+  defaultFreeSpeechModel,
+  geminiFreeTierOnly,
+} from "../costs/gemini-free-tier";
 export type Interaction = {
   id: string;
   status: string;
@@ -37,22 +41,39 @@ export async function geminiMedia(
     speechStyle?: string;
   },
 ) {
+  const free = geminiFreeTierOnly();
+  if (free && input.type === "image")
+    throw new Error(
+      "AI image generation is disabled in free-tier mode. Use template visuals instead.",
+    );
   const model =
-    input.type === "image" ? process.env.IMAGE_MODEL : process.env.TTS_MODEL;
+    input.type === "image"
+      ? process.env.IMAGE_MODEL
+      : process.env.TTS_MODEL || (free ? defaultFreeSpeechModel : undefined);
   const key = process.env.GEMINI_API_KEY;
   if (!key || !model)
     throw new Error(`Configure Gemini ${input.type} model and API key`);
-  const charge = await reserve(
-    db,
-    input.subject,
-    `gemini-${input.type}`,
-    input.key,
-    Number(
-      input.type === "image"
-        ? (process.env.IMAGE_MAX_CALL_CENTS ?? 0)
-        : (process.env.TTS_MAX_CALL_CENTS ?? 0),
-    ),
-  );
+  const charge = free
+    ? await reserveFreeGemini(
+        db,
+        input.subject,
+        "gemini-audio",
+        input.key,
+        "audio",
+        model,
+      )
+    : await reserve(
+        db,
+        input.subject,
+        `gemini-${input.type}`,
+        input.key,
+        Number(
+          input.type === "image"
+            ? (process.env.IMAGE_MAX_CALL_CENTS ?? 0)
+            : (process.env.TTS_MAX_CALL_CENTS ?? 0),
+        ),
+      );
+  let quotaExceeded = false;
   try {
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/interactions",
@@ -101,6 +122,7 @@ export async function geminiMedia(
         }),
       },
     );
+    quotaExceeded = response.status === 429;
     if (!response.ok) throw new Error("Media provider request failed");
     const result = (await response.json()) as Interaction;
     // Save a returned provider ID even if generation status/media is incomplete.
@@ -114,12 +136,16 @@ export async function geminiMedia(
         }),
       ],
     );
-    await settle(db, charge, null);
+    await settle(db, charge, free ? 0 : null);
     return outputMedia(result, input.type);
   } catch {
-    await settle(db, charge, null);
+    await settle(db, charge, free ? 0 : null);
     throw new Error(
-      "Media generation failed or needs reconciliation. Inspect provider billing/output before retrying this request.",
+      free
+        ? quotaExceeded
+          ? "Gemini free-tier speech quota is exhausted or rate limited. Wait for Google's quota to reset; no paid fallback was used."
+          : "Gemini free-tier speech failed. Check key, model access and quota; no paid fallback was used."
+        : "Media generation failed or needs reconciliation. Inspect provider billing/output before retrying this request.",
     );
   }
 }

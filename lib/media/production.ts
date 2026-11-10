@@ -9,6 +9,7 @@ import { enqueue } from "../jobs/queue";
 import { renderSlide, validateImage } from "./images";
 import { storeAsset, getAsset, assetBytes } from "./store";
 import { geminiMedia } from "./gemini";
+import { geminiFreeTierOnly } from "../costs/gemini-free-tier";
 
 export async function requestProduction(
   db: Database,
@@ -80,7 +81,7 @@ export async function produceImages(
   if (!concept) throw new Error("Selected concept not found");
   const assets: string[] = [];
   let art: Buffer | undefined;
-  if (env().PROVIDER_MODE === "live") {
+  if (env().PROVIDER_MODE === "live" && !geminiFreeTierOnly()) {
     const key = `art:${idea.id}`;
     let artId = await cachedAsset(db, key);
     if (!artId) {

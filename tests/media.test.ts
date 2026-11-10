@@ -84,6 +84,23 @@ describe("image production", () => {
       (await sharp(bytes).stats()).channels.some((c) => c.stdev > 10),
     ).toBe(true);
   });
+  it("renders free-tier images with templates without calling a paid image provider", async () => {
+    const id = await generateIdea(db, "A free template explanation", "image");
+    await db.query(
+      "UPDATE ideas SET state='concept_selected',brief=brief||'{\"chosen\":0}'::jsonb WHERE id=$1",
+      [id],
+    );
+    await requestProduction(db, id, "account");
+    vi.stubEnv("PROVIDER_MODE", "live");
+    vi.stubEnv("GEMINI_FREE_TIER_ONLY", "1");
+    const remote = vi.fn();
+    vi.stubGlobal("fetch", remote);
+    await produceImages(db, id, "account", async () => {});
+    expect(
+      await db.query("SELECT id FROM drafts WHERE idea_id=$1", [id]),
+    ).toHaveLength(1);
+    expect(remote).not.toHaveBeenCalled();
+  });
   it("renders a carousel into a reviewable draft and reuses assets on replay", async () => {
     const id = await generateIdea(
       db,

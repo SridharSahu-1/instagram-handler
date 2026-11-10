@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Database } from "../db";
 import { env } from "../env";
-import { reserve, settle } from "../costs/ledger";
+import { reserve, reserveFreeGemini, settle } from "../costs/ledger";
+import { textProvider } from "../costs/gemini-free-tier";
 import type { Concept, Source } from "./concepts";
 const reviewSchema = z.object({
   passed: z.boolean(),
@@ -35,18 +36,24 @@ export async function critiqueConcept(
       ],
       sourcedClaims: 0,
     };
-  const base = process.env.TEXT_BASE_URL,
-    key = process.env.TEXT_API_KEY,
-    model = process.env.CRITIC_MODEL ?? process.env.TEXT_MODEL;
-  if (!base?.startsWith("https://") || !key || !model)
-    throw new Error("Configure the critic provider");
-  const charge = await reserve(
-    db,
-    subject,
-    "critic",
-    `critic:${subject}`,
-    Number(process.env.TEXT_MAX_CALL_CENTS ?? 0),
-  );
+  const { base, key, model, free } = textProvider(true);
+  const charge = free
+    ? await reserveFreeGemini(
+        db,
+        subject,
+        "critic",
+        `critic:${subject}`,
+        "text",
+        model,
+        base,
+      )
+    : await reserve(
+        db,
+        subject,
+        "critic",
+        `critic:${subject}`,
+        Number(process.env.TEXT_MAX_CALL_CENTS ?? 0),
+      );
   try {
     const response = await fetch(
       `${base.replace(/\/$/, "")}/chat/completions`,
@@ -59,6 +66,7 @@ export async function critiqueConcept(
         },
         body: JSON.stringify({
           model,
+          ...(free ? { reasoning_effort: "minimal" } : {}),
           max_tokens: 2200,
           response_format: { type: "json_object" },
           messages: [
@@ -88,7 +96,7 @@ export async function critiqueConcept(
             (s) => s.url === e.sourceUrl && s.excerpt.includes(e.quote),
           ),
       );
-    await settle(db, charge, null);
+    await settle(db, charge, free ? 0 : null);
     return {
       passed: result.passed && result.issues.length === 0 && grounded,
       issues: [
@@ -100,7 +108,7 @@ export async function critiqueConcept(
       sourcedClaims: grounded ? result.evidence.length : 0,
     };
   } catch {
-    await settle(db, charge, null);
+    await settle(db, charge, free ? 0 : null);
     return {
       passed: false,
       issues: [

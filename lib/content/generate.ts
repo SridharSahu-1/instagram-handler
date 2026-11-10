@@ -9,7 +9,8 @@ import {
   type Source,
 } from "./concepts";
 import { research } from "../research/search";
-import { reserve, settle } from "../costs/ledger";
+import { reserve, reserveFreeGemini, settle } from "../costs/ledger";
+import { textProvider } from "../costs/gemini-free-tier";
 import {
   isHindi,
   narrationInstructions,
@@ -185,20 +186,25 @@ export async function generateIdea(
     concepts = mockConcepts(topic, sources, brand.language, writing);
     if (discovery) concepts[0].hook = discovery.hook;
   } else {
-    const base = process.env.TEXT_BASE_URL,
-      key = process.env.TEXT_API_KEY,
-      model = process.env.TEXT_MODEL;
-    if (!base || !key || !model || !base.startsWith("https://"))
-      throw new Error(
-        "Configure a supported HTTPS text provider, key, and model",
-      );
-    const charge = await reserve(
-      db,
-      id,
-      "text",
-      `concepts:${id}`,
-      Number(process.env.TEXT_MAX_CALL_CENTS ?? 0),
-    );
+    const { base, key, model, free } = textProvider();
+    const charge = free
+      ? await reserveFreeGemini(
+          db,
+          id,
+          "text",
+          `concepts:${id}`,
+          "text",
+          model,
+          base,
+        )
+      : await reserve(
+          db,
+          id,
+          "text",
+          `concepts:${id}`,
+          Number(process.env.TEXT_MAX_CALL_CENTS ?? 0),
+        );
+    let quotaExceeded = false;
     try {
       const response = await fetch(
         `${base.replace(/\/$/, "")}/chat/completions`,
@@ -211,6 +217,7 @@ export async function generateIdea(
           signal: AbortSignal.timeout(60000),
           body: JSON.stringify({
             model,
+            ...(free ? { reasoning_effort: "minimal" } : {}),
             max_tokens:
               format === "reel" && writing.subtitles !== "Original"
                 ? 8000
@@ -242,6 +249,7 @@ export async function generateIdea(
           }),
         },
       );
+      quotaExceeded = response.status === 429;
       if (!response.ok) throw new Error("Text generation failed");
       const body = (await response.json()) as {
         choices?: { message: { content: string } }[];
@@ -249,11 +257,15 @@ export async function generateIdea(
       concepts = conceptPackSchema.parse(
         JSON.parse(body.choices?.[0]?.message.content ?? "{}"),
       ).concepts;
-      await settle(db, charge, null);
+      await settle(db, charge, free ? 0 : null);
     } catch {
-      await settle(db, charge, null);
+      await settle(db, charge, free ? 0 : null);
       throw new Error(
-        "Concept generation failed or returned invalid output. Check pending provider costs before trying again.",
+        free
+          ? quotaExceeded
+            ? "Gemini free-tier quota is exhausted or rate limited. Wait for Google's quota to reset; no paid fallback was used."
+            : "Gemini free-tier generation failed or returned invalid output. Check the key, model access and Google AI Studio quota. No paid fallback was used."
+          : "Concept generation failed or returned invalid output. Check pending provider costs before trying again.",
       );
     }
   }

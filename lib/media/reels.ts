@@ -8,6 +8,10 @@ import { cachedAsset, rememberAsset, finishProduction } from "./production";
 import { assetBytes, getAsset } from "./store";
 import { geminiMedia } from "./gemini";
 import {
+  defaultFreeSpeechModel,
+  geminiFreeTierOnly,
+} from "../costs/gemini-free-tier";
+import {
   speechStyle,
   validateNarrationLanguage,
   captionPlan,
@@ -48,7 +52,9 @@ export async function produceReel(
               language: brand.language,
               style: speechStyle(brand),
               voice: process.env.TTS_VOICE ?? "Kore",
-              model: process.env.TTS_MODEL ?? "fixture",
+              model:
+                process.env.TTS_MODEL ||
+                (geminiFreeTierOnly() ? defaultFreeSpeechModel : "fixture"),
             }),
           )
           .digest("hex")

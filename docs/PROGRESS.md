@@ -1,5 +1,11 @@
 # Phase verification log
 
+## Gemini free-tier follow-up — 11 November 2026
+
+The owner has a free Google key and wants generation without premium APIs. Added explicit GEMINI_FREE_TIER_ONLY mode with one-key Gemini defaults, allowlisted text/speech models, exact Google text endpoint validation, zero-cent deduplicated ledger entries and no paid fallback. Paid adapters retain positive cost/budget gates. Free-mode image/carousel production uses templates; Reel scenes already use templates. Hindi narration and the written-caption policies remain intact. The flag assumes an unbilled Google project; API keys cannot prove billing status. See GEMINI-FREE-TIER.md.
+
+Targeted tests (17), typecheck and lint passed; full suite passed 104 tests in 15 files. Production build passed. Release verification is pending. Vercel access restored on retry; enabled the production free-tier flag, but production metadata still has no GEMINI_API_KEY. No live generation was attempted. Separate worker hosting remains outstanding.
+
 Only checks actually run are recorded as passed. Mock and real integrations are distinguished.
 
 | Phase | Local implementation and checks | External acceptance |

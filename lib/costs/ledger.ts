@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db";
+import { assertFreeGemini } from "./gemini-free-tier";
 export async function reserve(
   db: Database,
   subject: string,
@@ -11,6 +12,27 @@ export async function reserve(
     throw new Error(
       "Configure a positive maximum call cost before using a live provider",
     );
+  return reserveAmount(db, subject, provider, dedupe, cents);
+}
+export async function reserveFreeGemini(
+  db: Database,
+  subject: string,
+  provider: string,
+  dedupe: string,
+  kind: "text" | "audio",
+  model: string,
+  base?: string,
+) {
+  assertFreeGemini(kind, model, base);
+  return reserveAmount(db, subject, provider, dedupe, 0);
+}
+async function reserveAmount(
+  db: Database,
+  subject: string,
+  provider: string,
+  dedupe: string,
+  cents: number,
+) {
   return db.transaction(async (tx) => {
     const [budget] = await tx.query<{
       daily_limit_cents: number;
