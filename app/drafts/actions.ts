@@ -82,6 +82,7 @@ export async function cancelScheduled(form: FormData) {
     await database()
   ).query(
     `WITH stopped AS (UPDATE scheduled_posts s SET status='canceled' WHERE s.id=$1 AND status IN ('scheduled','preparing')
+      AND NOT EXISTS(SELECT 1 FROM buffer_submissions b WHERE b.scheduled_id=s.id)
       AND NOT EXISTS(SELECT 1 FROM publish_attempts a WHERE a.scheduled_id=s.id AND a.state='publishing') RETURNING draft_id)
     UPDATE drafts SET state='canceled' WHERE id IN(SELECT draft_id FROM stopped)`,
     [String(form.get("id"))],

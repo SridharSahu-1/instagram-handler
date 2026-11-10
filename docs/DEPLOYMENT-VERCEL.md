@@ -107,3 +107,7 @@ Final verified Telegram state: connected to `https://instagram-handler.vercel.ap
 ## Caption release checkpoint
 
 Production release `dpl_B99QYUqfg8SuUW2QTo6AK8mQAHrK` is READY on https://instagram-handler.vercel.app. Cloud migration/build logs passed through migration 0006 (mostly English post captions/subtitles with occasional Romanized Hindi; Hindi narration retained). Anonymous health/readiness/setup return 200; unsigned Telegram returns 401. Source package JSON SHA256: `60c6b7022744aa3d4e4ed886b80a05a067ee816ef91cfc74ed3cb1d8d1e9b0c6`. Validation: 76 tests, typecheck, lint, production build. Storage configuration, generation providers/spend limits, worker hosting and Instagram authorization remain pending.
+
+## Buffer branch (not deployed)
+
+`feature/buffer-publishing` adds migration 0007, Buffer channel selection and due-worker publishing through a server-only BUFFER_API_KEY configured on both hosts. Follow [BUFFER.md](./BUFFER.md) before release. Local verification passed 96 tests, typecheck, lint and build; browser verification is blocked by local socket permissions. Current production remains unchanged. R2 credentials are present in Vercel, but successful redeployment/storage access is still unverified.

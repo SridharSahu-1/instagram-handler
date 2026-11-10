@@ -57,6 +57,14 @@ export async function retryFailedJob(db: Database, id: string) {
   }>("SELECT type,payload FROM jobs WHERE id=$1 AND status='failed'", [id]);
   if (!job) throw new Error("Failed job not found");
   if (job.type === "publish") {
+    const submitted = await db.query(
+      "SELECT scheduled_id FROM buffer_submissions WHERE scheduled_id=$1",
+      [job.payload.scheduledId],
+    );
+    if (submitted.length)
+      throw new Error(
+        "Inspect Buffer and reconcile the existing submission; blind retries are disabled",
+      );
     const attempts = await db.query(
       "SELECT id FROM publish_attempts WHERE scheduled_id=$1 AND state IN ('publishing','published')",
       [job.payload.scheduledId],

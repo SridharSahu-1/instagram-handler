@@ -10,6 +10,7 @@ export const accountsTable = pgTable("accounts", {
   id: text("id").primaryKey(),
   username: text("username").notNull(),
   mode: text("mode").notNull(),
+  provider: text("provider").notNull().default("instagram"),
   scopes: jsonb("scopes").notNull().default([]),
   capabilities: jsonb("capabilities").notNull().default({}),
   tokenEncrypted: text("token_encrypted"),

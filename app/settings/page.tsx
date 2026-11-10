@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BufferSettings } from "@/components/buffer-settings";
 import { Shell } from "@/components/shell";
 import { requireOwner } from "@/lib/auth/session";
 import { accounts } from "@/lib/instagram/accounts";
@@ -12,10 +13,15 @@ import {
   refreshConnection,
 } from "./actions";
 export const dynamic = "force-dynamic";
-export default async function Settings() {
+export default async function Settings({
+  searchParams,
+}: {
+  searchParams: Promise<{ buffer?: string }>;
+}) {
   await requireOwner();
   const list = await accounts();
   const e = env();
+  const query = await searchParams;
   return (
     <Shell active="settings">
       <div className="page-heading">
@@ -37,15 +43,22 @@ export default async function Settings() {
             list.map((a) => (
               <article className="account-card" key={a.id}>
                 <h3>@{a.username}</h3>
+                <p>
+                  {a.provider === "buffer"
+                    ? "Publishing through Buffer"
+                    : "Direct Instagram connection"}
+                </p>
                 <span className="status-pill">
                   {a.mode === "mock" ? "Simulated connection" : a.state}
                 </span>
                 <p>
                   {a.mode === "mock"
                     ? "Fixture data only. This is not a real Instagram account."
-                    : a.token_expires_at
-                      ? `Token expires ${new Date(a.token_expires_at).toLocaleDateString("en-GB", { timeZone: "UTC" })} UTC`
-                      : "Check token readiness"}
+                    : a.provider === "buffer"
+                      ? "Connection checked through Buffer; use Load Instagram channels to refresh."
+                      : a.token_expires_at
+                        ? `Token expires ${new Date(a.token_expires_at).toLocaleDateString("en-GB", { timeZone: "UTC" })} UTC`
+                        : "Check token readiness"}
                 </p>
                 <details>
                   <summary>Connection capabilities</summary>
@@ -74,12 +87,12 @@ export default async function Settings() {
               </Link>
             ) : (
               <p className="muted">
-                Add your Meta app ID and secret to enable real account
-                authorization.
+                Use Buffer below, or configure a Meta developer app for direct
+                Instagram authorization.
               </p>
             )}
           </div>
-          {list.some((a) => a.mode === "live") ? (
+          {list.some((a) => a.mode === "live" && a.provider === "instagram") ? (
             <div className="actions">
               <form action={probeConnection}>
                 <button className="button secondary">Check API access</button>
@@ -120,6 +133,7 @@ export default async function Settings() {
           </p>
         </section>
       </div>
+      <BufferSettings discover={query.buffer === "discover"} />
       <StudioSettings />
       <AutomationSettings />
     </Shell>

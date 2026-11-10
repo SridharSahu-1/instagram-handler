@@ -39,7 +39,9 @@ Tests use isolated in-memory databases and mocked network responses. No paid pro
 
 ## Connect Instagram
 
-Configure your own Meta Instagram app ID/secret, a professional account, and the exact `${APP_URL}/api/instagram/callback` redirect URI. Configure supported scopes/access in the Meta dashboard, then connect from Settings. The read-only capability probe does not claim to verify publication or all metrics. Publication smoke tests require deliberate authorization for actual public content.
+**Buffer:** Connect your Creator/Business Instagram account in Buffer, create a personal API key and save `BUFFER_API_KEY` privately on both the web app and worker. In Settings, choose **Load Instagram channels from Buffer**, then select the exact channel. No personal Meta developer app is needed. The studio retains scheduling/approval until the due worker run, then hands off to Buffer; a handoff is not counted as publication until Buffer reports `sent`. Keep `DRY_RUN=1` during setup. Full instructions and limits: [docs/BUFFER.md](./docs/BUFFER.md).
+
+**Direct Meta (alternative):** Configure your own Meta Instagram app ID/secret, a professional account, and the exact `${APP_URL}/api/instagram/callback` redirect URI. Configure supported scopes/access in the Meta dashboard, then connect from Settings. The read-only capability probe does not claim to verify publication or all metrics. Publication smoke tests require deliberate authorization for actual public content.
 
 Credentials are encrypted at rest; remote API failures do not expose token-bearing URLs or upstream response bodies. Production rejects mock providers, embedded Postgres, placeholder credentials, and non-HTTPS configuration.
 

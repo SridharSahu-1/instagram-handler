@@ -1,7 +1,12 @@
 import { Shell } from "@/components/shell";
 import { requireOwner } from "@/lib/auth/session";
 import { database } from "@/lib/db";
-import { reconcilePublication, retryJob, reconcileCost } from "./actions";
+import {
+  reconcilePublication,
+  retryJob,
+  reconcileCost,
+  reconcileBuffer,
+} from "./actions";
 export const dynamic = "force-dynamic";
 export default async function Operations() {
   await requireOwner();
@@ -13,8 +18,8 @@ export default async function Operations() {
     db.query<{ id: string; type: string; error: string }>(
       "SELECT * FROM jobs WHERE status='failed' ORDER BY updated_at DESC LIMIT 20",
     ),
-    db.query<{ id: string; topic: string }>(
-      "SELECT s.id,d.topic FROM scheduled_posts s JOIN drafts d ON d.id=s.draft_id WHERE s.status='needs_reconciliation'",
+    db.query<{ id: string; topic: string; buffer: boolean }>(
+      "SELECT s.id,d.topic,EXISTS(SELECT 1 FROM buffer_submissions b WHERE b.scheduled_id=s.id) AS buffer FROM scheduled_posts s JOIN drafts d ON d.id=s.draft_id WHERE s.status='needs_reconciliation'",
     ),
     db.query<{ id: string; provider: string; reserved_cents: number }>(
       "SELECT * FROM cost_events WHERE status<>'settled' ORDER BY created_at DESC LIMIT 30",
@@ -45,23 +50,25 @@ export default async function Operations() {
         {uncertain.map((s) => (
           <form
             key={s.id}
-            action={reconcilePublication}
+            action={s.buffer ? reconcileBuffer : reconcilePublication}
             className="stack account-card"
           >
             <h3>{s.topic}</h3>
             <input type="hidden" name="id" value={s.id} />
             <label>
-              Actual Instagram media ID
+              {s.buffer ? "Actual Buffer post ID" : "Actual Instagram media ID"}
               <input
                 name="remote"
                 required
-                inputMode="numeric"
-                pattern="[0-9]+"
+                inputMode={s.buffer ? "text" : "numeric"}
+                pattern={s.buffer ? undefined : "[0-9]+"}
               />
             </label>
             <label className="checkbox">
               <input name="confirmed" type="checkbox" required />I checked
-              Instagram and this is the post that actually published.
+              {s.buffer
+                ? "the channel, caption and media in Buffer and this is the submitted post."
+                : "Instagram and this is the post that actually published."}
             </label>
             <button className="button secondary">
               Verify account ownership & reconcile

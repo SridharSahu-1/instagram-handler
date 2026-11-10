@@ -93,3 +93,23 @@ export async function getObject(key: string) {
     );
   }
 }
+
+// Stream final exports through the stable studio URL; never expose S3 credentials
+// or make the bucket (including private narration originals) publicly readable.
+export async function streamObject(key: string, range: string | null) {
+  const request = signedObjectRequest(storageConfig(), "GET", key);
+  try {
+    const response = await fetch(request.url, {
+      headers: { ...request.headers, ...(range ? { Range: range } : {}) },
+      signal: AbortSignal.timeout(60000),
+      redirect: "error",
+      cache: "no-store",
+    });
+    if (![200, 206, 416].includes(response.status)) throw new Error();
+    return response;
+  } catch {
+    throw new Error(
+      "Object streaming failed; check storage connectivity and credentials",
+    );
+  }
+}

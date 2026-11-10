@@ -27,7 +27,7 @@ export async function ProductionControl({ idea }: { idea: Idea }) {
         <select name="account">
           {list.map((a) => (
             <option key={a.id} value={a.id}>
-              @{a.username} ({a.mode})
+              @{a.username} ({a.provider === "buffer" ? "Buffer" : a.mode})
             </option>
           ))}
         </select>

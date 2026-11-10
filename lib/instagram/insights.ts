@@ -52,7 +52,7 @@ export function engagementRates(m: Metrics) {
 }
 export async function ensureMetricJobs(db: Database) {
   const media = await db.query<{ id: string; published_at: Date }>(
-    "SELECT id,published_at FROM published_media WHERE simulated=false AND remote_id IS NOT NULL AND published_at>now()-interval '14 days'",
+    "SELECT id,published_at FROM published_media WHERE simulated=false AND provider='instagram' AND remote_id IS NOT NULL AND published_at>now()-interval '14 days'",
   );
   for (const m of media)
     for (const [checkpoint, hours] of Object.entries(CHECKPOINTS))
@@ -69,6 +69,11 @@ export async function collectMetrics(
   id: string,
   checkpoint: Checkpoint,
 ) {
+  const [origin] = await db.query<{ provider: string }>(
+    "SELECT provider FROM published_media WHERE id=$1",
+    [id],
+  );
+  if (origin?.provider === "buffer") return;
   if (!(checkpoint in CHECKPOINTS))
     throw new Error("Unknown insight checkpoint");
   const [media] = await db.query<{

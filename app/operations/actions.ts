@@ -5,6 +5,7 @@ import {
   reconcileKnownPublication,
   retryFailedJob,
 } from "@/lib/operations/recovery";
+import { reconcileBufferPost } from "@/lib/buffer/publish";
 import { settle } from "@/lib/costs/ledger";
 import { revalidatePath } from "next/cache";
 export async function reconcilePublication(form: FormData) {
@@ -38,4 +39,17 @@ export async function reconcileCost(form: FormData) {
   );
   revalidatePath("/operations");
   revalidatePath("/analytics");
+}
+
+export async function reconcileBuffer(form: FormData) {
+  await requireOwner();
+  if (form.get("confirmed") !== "on")
+    throw new Error("Review the channel, caption and media in Buffer first");
+  await reconcileBufferPost(
+    await database(),
+    String(form.get("id")),
+    String(form.get("remote")),
+  );
+  revalidatePath("/operations");
+  revalidatePath("/calendar");
 }

@@ -80,12 +80,19 @@ export async function editCaption(
   ]);
   if (!draft) throw new Error("Draft not found");
   if (
-    ["preparing", "publishing", "published", "simulated"].includes(draft.state)
+    [
+      "preparing",
+      "publishing",
+      "published",
+      "simulated",
+      "buffer_pending",
+      "needs_reconciliation",
+    ].includes(draft.state)
   )
     throw new Error("Publication already started; create a new draft instead");
   const rows = await db.query(
     `WITH edited AS (UPDATE drafts SET caption=$3,revision=revision+1,revision_hash=$4,state='final_review',updated_at=now()
-    WHERE id=$1 AND revision=$2 AND state NOT IN ('preparing','publishing','published','simulated') RETURNING *)
+    WHERE id=$1 AND revision=$2 AND state NOT IN ('preparing','publishing','published','simulated','buffer_pending','needs_reconciliation') RETURNING *)
     INSERT INTO content_revisions(draft_id,revision,hash,caption,manifest) SELECT id,revision,revision_hash,caption,manifest FROM edited RETURNING draft_id`,
     [id, expectedRevision, caption, revisionHash(caption, draft.manifest)],
   );

@@ -1,5 +1,6 @@
 import { database } from "@/lib/db";
 import { getAsset, assetBytes } from "@/lib/media/store";
+import { streamObject } from "@/lib/media/object-storage";
 // Only final export assets are stored here. UUID URLs are intentionally fetchable by Meta.
 export async function GET(
   request: Request,
@@ -12,6 +13,28 @@ export async function GET(
     const asset = await getAsset(await database(), id);
     if (asset.metadata.privateOriginal === true)
       return new Response("Not found", { status: 404 });
+    if (asset.metadata.storage === "s3") {
+      const range = request.headers.get("range");
+      if (range && !/^bytes=\d+-\d*$/.test(range))
+        return new Response(null, {
+          status: 416,
+          headers: { "Content-Range": `bytes */${asset.bytes}` },
+        });
+      const upstream = await streamObject(asset.object_key, range);
+      const headers = new Headers({
+        "Content-Type": asset.mime,
+        "Cache-Control": "private, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+        "Accept-Ranges": "bytes",
+      });
+      for (const name of ["content-length", "content-range"])
+        if (upstream.headers.has(name))
+          headers.set(name, upstream.headers.get(name)!);
+      return new Response(upstream.status === 416 ? null : upstream.body, {
+        status: upstream.status,
+        headers,
+      });
+    }
     const bytes = await assetBytes(asset);
     const headers = {
       "Content-Type": asset.mime,

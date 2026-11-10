@@ -6,14 +6,9 @@ import { graph, metaRequest, InstagramError } from "./client";
 import { deliveryUrl } from "../media/store";
 import type { Draft } from "../content/drafts";
 import { paused } from "../content/drafts";
-export class Deferred extends Error {
-  constructor(
-    message: string,
-    public retryAt?: Date,
-  ) {
-    super(message);
-  }
-}
+import { Deferred } from "../jobs/deferred";
+export { Deferred } from "../jobs/deferred";
+import { publishViaBuffer } from "../buffer/publish";
 type Attempt = {
   id: string;
   state: string;
@@ -90,6 +85,18 @@ export async function publishScheduled(
     ]);
     return;
   }
+  const [account] = await db.query<{
+    id: string;
+    mode: string;
+    state: string;
+    provider: string;
+  }>("SELECT id,mode,state,provider FROM accounts WHERE id=$1", [
+    draft.account_id,
+  ]);
+  if (!account || account.state !== "connected")
+    throw new Error("Connect the selected Instagram account before publishing");
+  if (account.provider === "buffer")
+    return publishViaBuffer(db, schedule, draft, assertLease);
   const [existing] = await db.query<Attempt>(
     "SELECT * FROM publish_attempts WHERE scheduled_id=$1",
     [scheduledId],
@@ -116,12 +123,6 @@ export async function publishScheduled(
     await db.query("UPDATE drafts SET state='missed' WHERE id=$1", [draft.id]);
     return;
   }
-  const [account] = await db.query<{ id: string; mode: string; state: string }>(
-    "SELECT id,mode,state FROM accounts WHERE id=$1",
-    [draft.account_id],
-  );
-  if (!account || account.state !== "connected")
-    throw new Error("Connect the selected Instagram account before publishing");
   if (
     (account.mode === "mock" || env().DRY_RUN === "1") &&
     new Date(schedule.scheduled_at).getTime() > Date.now()

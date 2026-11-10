@@ -57,7 +57,8 @@ export default async function Calendar() {
         <span className="dot" />
         <strong>{isPaused ? "Publishing is paused" : "Queue is active"}</strong>
         <span>
-          A request already accepted by Instagram cannot be recalled by pausing.
+          Requests already accepted by Instagram or Buffer cannot be recalled by
+          pausing. Manage handed-off posts in the publishing provider.
         </span>
       </div>
       <section className="panel">

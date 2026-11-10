@@ -23,7 +23,7 @@ import {
 } from "../learning/automation";
 export async function repairScheduledJobs(db: Database) {
   const missing = await db.query<{ id: string; scheduled_at: Date }>(
-    "SELECT id,scheduled_at FROM scheduled_posts WHERE status IN ('scheduled','preparing')",
+    "SELECT id,scheduled_at FROM scheduled_posts WHERE status IN ('scheduled','preparing','buffer_pending')",
   );
   for (const row of missing)
     await enqueue(

@@ -19,7 +19,8 @@
     "test:e2e": "node --import tsx scripts/browser-test.ts",
     "demo": "node --import tsx scripts/demo.ts",
     "render:samples": "node --import tsx scripts/render-samples.ts",
-    "backup:local": "node --import tsx scripts/backup-local.ts"
+    "backup:local": "node --import tsx scripts/backup-local.ts",
+    "test:buffer:e2e": "node --import tsx scripts/buffer-browser-test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.13",

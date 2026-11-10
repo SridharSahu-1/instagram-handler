@@ -97,4 +97,18 @@ describe("owner and OAuth boundaries", () => {
     vi.stubEnv("PROVIDER_MODE", "live");
     await expect(connectMock()).rejects.toThrow(/disabled/);
   });
+  it("requires an owner session before Buffer discovery, connection or reconciliation", async () => {
+    const { discoverBufferChannels, selectBufferChannel } =
+      await import("../app/settings/buffer-actions");
+    const { reconcileBuffer } = await import("../app/operations/actions");
+    const remote = vi.fn();
+    vi.stubGlobal("fetch", remote);
+    for (const action of [
+      () => discoverBufferChannels(),
+      () => selectBufferChannel(new FormData()),
+      () => reconcileBuffer(new FormData()),
+    ])
+      await expect(action()).rejects.toThrow("REDIRECT:/login");
+    expect(remote).not.toHaveBeenCalled();
+  });
 });

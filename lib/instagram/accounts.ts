@@ -15,6 +15,7 @@ export type Account = {
   id: string;
   username: string;
   mode: string;
+  provider: "instagram" | "buffer";
   scopes: string[];
   capabilities: Record<string, unknown>;
   state: string;
@@ -22,7 +23,7 @@ export type Account = {
 };
 export async function accounts() {
   return (await database()).query<Account>(
-    "SELECT id,username,mode,scopes,capabilities,state,token_expires_at FROM accounts ORDER BY updated_at DESC",
+    "SELECT id,username,mode,provider,scopes,capabilities,state,token_expires_at FROM accounts ORDER BY updated_at DESC",
   );
 }
 export async function connectMock() {
