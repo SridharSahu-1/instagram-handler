@@ -1,0 +1,128 @@
+# Phase verification log
+
+Only checks actually run are recorded as passed. Mock and real integrations are distinguished.
+
+| Phase | Local implementation and checks | External acceptance |
+| --- | --- | --- |
+| M0 | Passed | Meta connection and provider configuration pending |
+| M1 | Passed | Actual Instagram publication pending |
+| M2 | Passed | Actual search/text provider calls pending |
+| M3 | Passed; actual JPEG renders inspected | Live image generation and Telegram pending |
+| M4 | Passed; actual video renders/frame inspected | Live speech generation pending |
+| M5 | Passed | Actual insights collection pending |
+| M6 | Passed | No mature real-post dataset or live pilot yet |
+| M7 | Packaging and local recovery passed | Browser, Docker, bucket, cloud, and live pilot pending |
+
+## M0 — Foundation
+
+Implemented: independent scaffold, owner password login/rate limiting/signed session, encrypted tokens, persistent one-use OAuth state, Instagram token exchange/refresh/read-only probe, mock connection, initial dashboard, migration and smoke commands.
+
+Verified: TypeScript, lint, 12 automated foundation/access tests, production build, persistent local migration, and database smoke check. Tests cover login throttling, session tampering, OAuth state expiration/reuse, token envelope exchange, encryption, and redacted errors.
+
+Browser verification attempted: local server startup is blocked by sandbox `listen EPERM` on 127.0.0.1:3100. Real Meta authorization, publication, insights, paid providers, and deployment require external configuration and are not verified. These gates remain open; mock-backed implementation can proceed.
+
+## M1 — Publishing foundation
+
+Implemented: persistent leased queue, job repair, immutable content revisions, owner approval, schedule/cancel/pause, final media uploads/previews, dry-run simulations, Instagram container publication, ambiguous-response reconciliation state, and worker CLI.
+
+Verified: 20 automated tests across M0/M1, typecheck, lint (image preview warning subsequently fixed), migration, and production build. Publication tests exercise mock network responses, not actual Instagram publication. Runtime/browser startup remains sandbox-blocked.
+
+## M2 — Research and concepts
+
+Implemented: audience/brand setup, validated concepts, search/text provider adapters, fixture research, novelty/citation checks, concept editing/selection, evidence preview, and transactional spending reservations. Verified: 26 tests and the typecheck/lint/build gates at this phase. A conservative maximum remains reserved when actual provider billing is unknown. Semantic fact-checking still requires owner review; citation membership checks do not prove a claim.
+
+## M3 — Images and carousels
+
+Implemented: generated illustration adapter, branded JPEG rendering/validation, source/private asset handling, cached production jobs, draft previews, Telegram review/action integration, and final approval handoff.
+
+Verified: 30 automated tests, typecheck, lint, migration, and production build. An actual sample JPEG was visually inspected. A subsequent atomic edit/publication-race regression passed (9 publishing tests). Gemini/Tavily/text/Telegram network behavior is fixture-tested; real calls remain unverified.
+
+## M4 — Reels
+
+Implemented: bounded scripts, segment-based speech adapter and measured timing, subtitle composition, portrait scenes, FFmpeg rendering, encoding validation, cover generation, and cached speech/final video. Verified: 8 media/video tests, actual FFmpeg renders including full 1080×1920 production, replay/cache checks, typecheck/lint/build, and visual frame inspection. Mock audio is a fixture tone, not synthesized speech. Real TTS remains unverified.
+
+## M5 — Analytics
+
+Implemented: fixed-age polling jobs/backfill, nullable normalized metrics with raw responses, revoked-token handling, cohort-aware reports, audience dashboard, and spend visibility. Verified: 5 analytics tests, earlier foundation/publishing regressions (15 tests), migration, typecheck, lint, and production build. Insights responses in tests are mocked; no live insights have been measured.
+
+## M6 — Adaptive planning
+
+Implemented: cold-start rotation, audience-timezone slots, pooled Thompson sampling, corrected reward recomputation, daily source/evergreen shortlist, daily production, independent editorial critic, and owner-enabled autopublish guarded by five real reviewed posts and quality checks. Verified: 5 planning tests, typecheck, lint, and build. Tests include half-hour timezones, DST gaps, recurring-job deduplication, corrected learning outcomes, and locked early autopublishing. No actual audience-performance learning has occurred yet.
+
+## M7 — Packaging and recovery
+
+Implemented: web/worker Docker definitions, Postgres Compose service, CI checks, S3-compatible storage adapter, readiness/worker heartbeat, Operations screen, manual publication/cost reconciliation, backup utility, browser harness, and deployment/recovery runbook.
+
+Verified: 4 storage/recovery tests, including actual PGlite snapshot/restore of the application schema and pending publication state without repeating the external request. The full regression suite passed 51 tests across 9 files. Migrations, database smoke, demo generation, typecheck, lint, and production build have passed. After the final dashboard data-query update, the 10 analytics/planning tests, typecheck, and lint also passed.
+
+Independence check passed in a fresh temporary directory: frozen-lockfile offline install, route type generation, typecheck, and 10 foundation/recovery tests. The copy contained neither X Handler nor local secrets. A separate Git repository has been initialized for this app; no commit or remote push was made.
+
+Browser test attempted and blocked at its server-connectivity preflight: this sandbox denies local server sockets. Docker daemon access is also denied. These are open checks, not passes. No cloud resources were provisioned and no public posts or paid generations were performed.
+
+## Follow-up — Proactive idea discovery
+
+Replaced the basic search-title shortlist with ranked topic suggestions, recent community/news evidence, hooks, original angles, format recommendations, category filters, and direct concept-generation handoff. Public-feed discovery works independently of paid generation; demo data, unknown dates, unavailable feeds, and evergreen hypotheses are explicitly distinguished. Used-topic filtering, audience cache invalidation, refresh cooldown, and live-shortlist expiry prevent stale/duplicate suggestions being presented as current trends. Existing daily planning uses the same discovery engine.
+
+Verified: 23 discovery/planning/research tests, typecheck, lint, and production build passed, including the final stale-cache regression. Live feed retrieval and browser rendering are not claimed verified in this socket/network-restricted sandbox.
+
+## Remaining external gates
+
+External release gates remain open: configure/verify actual Meta authorization and publication; verify selected live provider APIs/prices/billing; verify Telegram and the production bucket; execute browser/Docker checks; provision deployment, configure external alerts/backups, and complete a reviewed live pilot. M7 is not marked production-complete.
+
+## Follow-up — Vercel deployment preparation
+
+Prepared Next.js Vercel configuration, source exclusions, a configuration-only setup screen, authentication redirects for missing cloud configuration, and deferred loading of the local database adapter. The login/setup routes are dynamic so deployment-time configuration is not captured as a static login page. Deployment requirements and large-video platform limitations are recorded in `docs/DEPLOYMENT-VERCEL.md`.
+
+Verified: the full suite passed 63 tests across 10 files; typecheck, lint and production build passed. The owner browser login is accessible and a clean source archive was submitted through Vercel Drop to Deploy. Cloud build, database/storage, large-media adaptation and worker acceptance remain pending; no live publication or paid generation was performed.
+
+Cloud web-shell deployment verified: Vercel reports READY for `dpl_6stAdQnZ42hf8vTeoqL5JbE5ecB4`. The production URL serves setup successfully, root/login redirect there, health returns 200 and invalid media returns 404. Readiness returns the expected 503 because no production database/storage configuration exists yet. This is not a complete pipeline release.
+
+Provisioned a dedicated Neon `instagram-handler-db` on the displayed Free plan in iad1, with optional Auth/Realtime disabled. Connected only to Instagram Handler production; the integration created sensitive database environment variables. Migrations are pending. Additional generated production secrets remain in an ignored 0600 local file: automatic approval review rejected their transfer to Vercel pending explicit owner permission. No secret values were printed or uploaded.
+
+The owner subsequently explicitly authorized storing the prepared production credentials in Vercel. The API confirmed all seven settings created with no failures; the three credentials are sensitive and production-only. Redeployment `dpl_AQTV5M7bGHDuq7N3DaycPxh3tXYn` was started. A private Telegram configuration template was generated locally; no bot token was provided and no Telegram API messages/webhook registration were performed.
+
+Verified the credential-configured redeployment reached READY. Production setup now lists only four missing media-storage values; health returns 200, readiness remains 503 and an unauthenticated Telegram POST returns 401. No bot token is configured; no messages were sent. Database migrations and live Telegram checks remain pending.
+
+## Follow-up — Telegram deployment
+
+The owner supplied the dedicated bot token and requested connection/redeployment. Verified Telegram `getMe` identifies the expected bot `@Insstaa98_bot`; no existing webhook is configured. Stored bot token and webhook secret as sensitive production-only Vercel variables. No owner `/start` update is available yet, so owner/chat allowlisting and webhook registration remain pending. Tokens and message text were not printed.
+
+Added a Vercel release build command that runs existing checksummed migrations when a production database is configured, then builds the web app. Included the migration/release scripts in the clean source package. Verified typecheck, lint, four storage/recovery tests, and the local production build through `pnpm build:vercel`. The source credential scan passed. Deployment `dpl_FFkJVpErekyzEHHGqbmRffXeBPDw` was started; cloud migration/build acceptance remains pending.
+
+The first migration-enabled cloud release exposed a real Postgres.js `UNSAFE_TRANSACTION` failure: raw BEGIN cannot run through the pooled adapter. Replaced raw transaction SQL with the Database transaction API and a table lock around each migration check/application. Added a real embedded-Postgres rollback/retry test and updated the restore fixture to support actual transactions. The complete suite passed 64 tests; typecheck, lint and build passed. Submitted fixed release `dpl_BUj4h8kug3ERFq51hEtbvaEaDyUd`. Cloud acceptance remains pending until verified.
+
+The fixed cloud release reached READY: build logs confirmed all database migrations completed, and production readiness now returns 200. The owner then sent `/start`; retrieved the unique private user/chat IDs and stored both as sensitive production-only variables. Telegram accepted a verification message to that chat (message ID 4). Added owner-restricted `/start` and `/help` replies, verified a new Telegram onboarding/unauthorized-sender test, lint, production build and typecheck. Typecheck was rerun after the build regenerated route types to avoid a generated-file race. The final release includes these replies and owner allowlisting, but Vercel requested another email identity verification. The native existing-project deployment is queued at the verification dialog and Send Code was clicked; webhook registration remains pending until that deployment succeeds.
+
+The owner completed the second Vercel identity challenge. Release `dpl_27oaYpaXRF3kJk3YjU5HmQKGNQsC` reached READY with welcome commands and the owner allowlist. Automatic approval review rejected loading Telegram secrets into a browser page global. Removed the temporary file input and switched to a server-side release setup command using secrets already stored in Vercel. Local outbound requests are sandbox-restricted, so registration runs on the authorized production host. Added readiness/bot-identity/other-webhook safeguards, owner-scoped commands, preservation of pending updates, secret-header registration and an authenticated owner /help check. Four Telegram tests, typecheck and lint passed. The setup is enabled by a temporary production flag, to be removed after success.
+
+Server-side registration initially failed because the team-suffixed Vercel domain is SSO-protected for anonymous clients. The earlier browser checks used an authenticated session and did not establish public reachability. Verified in a separate isolated browser context that the primary domain `https://instagram-handler.vercel.app/api/readiness` returns ready without Vercel login. Updated APP_URL to that primary domain, preserving deployment protection on the other URLs. Added credential-safe request-stage/HTTP diagnostics; typecheck, lint, four Telegram tests and production build passed again.
+
+Telegram connection completed: release `dpl_5coZ3e8GWSgjkV9obVf37eE2drAm` reached READY on the primary production domain. The server-side release log confirms webhook verification for `@Insstaa98_bot` and a successful authenticated owner `/help` response. Command menu and owner-only allowlisting are configured; pending updates were preserved. Disabled the one-time setup flag after success. Anonymous isolated-browser checks passed for health/readiness (200); an unsigned Telegram POST returns 401. No paid generation or Instagram publication occurred. Media storage, large-video adaptation, worker hosting, Meta authorization and generation provider setup remain pending.
+
+## Follow-up — Fun Hindi learning channel
+
+Implemented the requested creative direction as a one-time settings migration: trend-connected, playful Hindi explainers across science/space, technology/AI, human behaviour, everyday systems and history/culture. Added explicit Hindi script instructions/validation, Hindi mock concepts, separate speech-style metadata, language/style/model-aware speech cache keys, India-focused pillar news queries, and Devanagari font selection plus worker font packaging. Later Settings edits are preserved after the migration has applied.
+
+Verified: full suite passed 73 tests in 12 files; typecheck and lint passed. A real Hindi JPEG fixture was rendered and visually inspected for readable text. Real TTS, Docker font packaging and paid generation remain unverified. Production build/deployment are in progress; no new production preference claim is made until migration acceptance is confirmed. See `docs/CHANNEL-DIRECTION.md`.
+
+The Hindi production build passed. A clean 91-file deployment source package passed a private-credential scan. Vercel rejected direct deployment with `challenge_required_email_otp`; the native update to the existing project was prepared with the same tested source, awaiting the owner’s identity verification. Production has not yet applied migration 0005. The previous deployed web/Telegram release remains the verified live state.
+
+Hindi channel release verified: `dpl_5t41VXSucFWX7Xoxejt9namMBNWN` reached READY, and its build log confirms database migrations completed. Migration 0005 applies the requested Hindi trend-learning profile. The owner subsequently requested English captions; clarification is pending on whether this means Instagram post captions, video subtitles, or both. No English-caption completion is claimed yet.
+
+## Follow-up — English and Romanized Hindi captions
+
+The owner confirmed both Instagram post captions and video subtitles should use English with occasional Hindi written in English letters. Added independent written-language policies and one-time migration 0006, stable mostly-English style selection, generation instructions/Latin-script checks, paired Hindi spoken and translated subtitle segments, stale/missing translation validation, measured-audio subtitle timing and editable voice/subtitle pairs in concept review. Settings edits retain the narrator and existing language policies.
+
+Verified: full suite passed 76 tests in 12 files; typecheck and lint passed. The new real FFmpeg pipeline test preserved Hindi transcript provenance while rendering English subtitles with measured fixture-audio timing. Fixture audio is a tone, not generated Hindi speech. Production build/deployment are pending final acceptance; 0006 is not yet claimed applied.
+
+The caption production build passed. The clean 92-file source package passed the credential scan (JSON SHA256 `60c6b7022744aa3d4e4ed886b80a05a067ee816ef91cfc74ed3cb1d8d1e9b0c6`). Native deployment to the existing project is awaiting Vercel email identity verification; Send Code was clicked and the owner was asked to complete the dialog directly. Migration 0006 is not yet verified in production. The last verified live deployment remains `dpl_5t41VXSucFWX7Xoxejt9namMBNWN`.
+
+Owner requested recheck after verification. Vercel still lists only the previous Hindi release; no caption deployment was created. The native deployment form had reset. Re-selected the existing project and submitted the same source; Vercel again required email identity verification. Requested a fresh code. Caption migration 0006 remains pending.
+
+Caption release verified: `dpl_B99QYUqfg8SuUW2QTo6AK8mQAHrK` reached READY in production, with primary alias `https://instagram-handler.vercel.app`. Cloud logs confirm database migrations completed and the build compiled successfully, applying migration 0006. Anonymous isolated-browser checks returned health/readiness/setup 200 and unsigned Telegram 401. Setup still lists the four missing storage values. Local validation remains 76 tests, typecheck, lint and production build passed. No live generation, paid speech, or Instagram publishing was exercised.
+
+R2 configuration: saved owner-provided base S3 endpoint, bucket `instagram-handler-media` and S3 region `auto` to the existing Instagram Vercel production project (three settings created, zero failures). Removed the bucket suffix from the endpoint. The bucket location is APAC. Access key/secret remain owner inputs; no storage connection or redeployment is claimed. Waiting to redeploy until credentials are configured.
+
+R2 credential follow-up: Vercel metadata confirms S3_ACCESS_KEY and S3_SECRET_KEY are sensitive production-only variables; all five storage settings are present. Redeploy retry returned challenge_required_email_otp. Native deployment dashboard is blocked by an authenticator enrollment prompt; automatic approval review rejected dismissing it because enrollment is an owner security decision. Asked owner to handle the prompt directly. No new release or successful R2 read/write test is claimed.
+
+Instagram profile setup completed through the owner-authenticated browser for @the_why_club1: saved display name `The Why Club | Certified Overthinkers` and the owner-approved four-line English bio; converted to a public Creator account with Digital creator category visible. Verified the saved name/category on the profile and reloaded bio in Edit Profile. Account suggestions were already enabled. Instagram Account Status states no reach limits and eligibility for recommendations to non-followers. This is profile setup only, not app OAuth authorization or successful publishing. No posts/messages/follows were created.
