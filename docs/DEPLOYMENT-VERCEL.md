@@ -1,6 +1,6 @@
 # Vercel deployment plan
 
-Status: Buffer-key redeployment `dpl_5XyzhjyLGmjzfmGnvUtxcV52tozW` (application commit `67c72d8`) is READY at https://instagram-handler.vercel.app. Production migrations completed through 0007. Anonymous health/readiness return 200 and the app opens owner login. R2 environment setup is complete; object access is untested. Buffer key is included; channel authorization/discovery, worker hosting, generation providers and a real publication pilot remain pending. DRY_RUN=1.
+Status: Settings repair `dpl_E4H6LucrvTB1vnQwQ8qvku6qjY2U` (application commit `472ae5c`) is READY at https://instagram-handler.vercel.app. Migration 0008 repaired double-encoded JSON. Authenticated studio pages return 200, and @the_why_club1 is connected through Buffer after live read-only discovery. Worker hosting, generation providers, R2 media verification and a real publishing pilot remain pending. DRY_RUN=1.
 
 Earlier checkpoints below document setup history; this status is the current verified state.
 
