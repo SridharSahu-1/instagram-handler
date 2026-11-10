@@ -3,6 +3,7 @@ import { readFile, mkdir, readdir } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { env } from "../env";
+import { postgresJsonTypes } from "./json-types";
 
 export type Row = Record<string, unknown>;
 export interface Database {
@@ -42,6 +43,7 @@ export async function connect(url: string): Promise<Database> {
     };
   }
   const client = postgres(url, {
+    types: postgresJsonTypes,
     max: 5,
     connect_timeout: 10,
     onnotice: () => {},
