@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BufferSettings } from "@/components/buffer-settings";
+import { GenerationSettings } from "@/components/generation-settings";
 import { Shell } from "@/components/shell";
 import { requireOwner } from "@/lib/auth/session";
 import { accounts } from "@/lib/instagram/accounts";
@@ -134,6 +135,7 @@ export default async function Settings({
         </section>
       </div>
       <BufferSettings discover={query.buffer === "discover"} />
+      <GenerationSettings />
       <StudioSettings />
       <AutomationSettings />
     </Shell>

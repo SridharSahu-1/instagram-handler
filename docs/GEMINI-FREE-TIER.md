@@ -1,5 +1,30 @@
 # Google AI Studio free-tier setup
 
+## Four-model text routing
+
+Set FREE_LLM_MODE=1 to route concept generation and editorial checks through these four supported models. Keep GEMINI_FREE_TIER_ONLY=1 for free-tier speech and template visuals. Requests try configured models in the listed order.
+
+| Model | Provider model ID | Environment key |
+| --- | --- | --- |
+| Gemini 3.5 Flash-Lite | gemini-3.5-flash-lite | GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY |
+| Qwen 3.8 27B | qwen/qwen3.8-27b | GROQ_API_KEY |
+| GPT-OSS 120B | openai/gpt-oss-120b | GROQ_API_KEY |
+| Gemma 4 31B | google/gemma-4-31b-it:free | OPENROUTER_API_KEY |
+
+Three keys cover the four models. Google and Groq keys must belong to free/unbilled projects. The two Groq models share account limits. Reusing X Handler's keys also shares provider quotas with X Handler. GOOGLE_GENERATIVE_AI_API_KEY is accepted directly for text and speech.
+
+Optional FREE_TEXT_MODELS selects and orders the supported aliases, for example `gemini-flash-lite,groq-qwen,groq-gpt-oss,openrouter-gemma`. Unsupported or repeated entries produce a configuration error. In this mode, endpoints and provider model IDs come from the fixed catalog.
+
+Each attempt validates its output and records zero-cent usage and sanitized diagnostics. Quota errors create a persisted provider cooldown. OpenRouter's current public catalog must confirm zero input/output pricing and JSON support. Its request disables provider fallback and caps token prices at zero. The router tries only configured free models and reports a failure when they are unavailable. The Settings panel shows key presence, which still needs a live request to establish access.
+
+Run `pnpm check:models` explicitly to send one small JSON probe per configured model. It uses an isolated in-memory database and reports sanitized status. Builds and fixture tests run independently of this diagnostic command. Vercel Secret/Sensitive values are write-only after saving, so reusing an existing project's credentials requires the original values from the owner's password manager or local source.
+
+Current setup still needs the three model keys in Instagram Handler Production. Buffer, database, R2 and Telegram variables were present during the production metadata audit. Live model access, Hindi speech quality, R2 read/write, hosted rendering and full publication acceptance remain unverified. Workerless rendering, Pexels integration and remote Buffer scheduling are described in FREE-CLOUD-PLAN.md.
+
+Provider references checked 11 November 2026 include [Groq free-plan models](https://console.groq.com/docs/rate-limits), [OpenRouter's model catalog](https://openrouter.ai/api/v1/models), [OpenRouter free variants](https://openrouter.ai/docs/guides/routing/model-variants/free) and [Vercel Secret variables](https://vercel.com/docs/environment-variables/sensitive-environment-variables).
+
+## Single-provider setup
+
 The studio can use one Gemini API key for concept writing, editorial checks and Hindi speech. A premium subscription is not required. The key must belong to an **unbilled Free-tier Google AI Studio project**. A generic Google API key needs access to the Gemini Developer API.
 
 Save these privately in Vercel project `instagram-handler`, Production environment, and in the separate worker environment:

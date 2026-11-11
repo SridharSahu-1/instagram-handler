@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "check:models": "node --import tsx scripts/check-free-models.ts",
     "db:migrate": "node --import tsx scripts/migrate.ts",
     "smoke": "node --import tsx scripts/smoke.ts",
     "worker": "node --import tsx worker/index.ts",

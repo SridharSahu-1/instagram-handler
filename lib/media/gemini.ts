@@ -2,6 +2,7 @@ import type { Database } from "../db";
 import { reserve, reserveFreeGemini, settle } from "../costs/ledger";
 import {
   defaultFreeSpeechModel,
+  geminiApiKey,
   geminiFreeTierOnly,
 } from "../costs/gemini-free-tier";
 export type Interaction = {
@@ -50,7 +51,7 @@ export async function geminiMedia(
     input.type === "image"
       ? process.env.IMAGE_MODEL
       : process.env.TTS_MODEL || (free ? defaultFreeSpeechModel : undefined);
-  const key = process.env.GEMINI_API_KEY;
+  const key = geminiApiKey();
   if (!key || !model)
     throw new Error(`Configure Gemini ${input.type} model and API key`);
   const charge = free

@@ -1,5 +1,13 @@
 # Phase verification log
 
+## Four free text models — 11 November 2026
+
+Integrated Gemini 3.5 Flash-Lite, Groq Qwen 3.8 27B, Groq GPT-OSS 120B and OpenRouter Gemma 4 31B through the concept and critic entry points. Added fixed free model routing, key-aware selection, persisted provider cooldowns, bounded attempts, JSON and content validation before accepting fallback results, zero-cent ledger entries, sanitized audit diagnostics and generation provenance. OpenRouter checks current zero pricing and JSON support before calling its fixed :free model. Added owner-only Settings diagnostics and a separate explicit live probe command. Google's X Handler environment name is accepted for both text and Hindi speech.
+
+The owner authorized checking X Handler's environment and reusing its keys. Local .env.local contains no model credentials. Its production Vercel project has Google, Groq, OpenRouter and Tavily entries marked Sensitive/Secret. Their values cannot be read back. No X Handler files were changed. The owner will add original values to Instagram Handler privately. Production metadata confirmed all three model keys absent and Buffer, R2, database and Telegram variables present. FREE_LLM_MODE=1 was saved for Production. Live diagnostic reported four missing-key results without making provider calls.
+
+Targeted tests passed 29 cases across four files. Typecheck, lint and the production build passed. First full-suite run had five timed-out tests and one timed-out suite across embedded database and FFmpeg cases, with 104 tests passed and five skipped. A second run also timed out while initializing two embedded-database suites. The latest full-suite run passed all 114 tests across 16 files in 82.69 seconds. Typecheck and lint passed again. Live provider access remains pending original credentials. The owner requested pushing all changes and will add keys privately in Vercel. Push/release acceptance remains pending.
+
 ## Gemini free-tier follow-up — 11 November 2026
 
 The owner has a free Google key and wants generation without premium APIs. Added explicit GEMINI_FREE_TIER_ONLY mode with one-key Gemini defaults, allowlisted text/speech models, exact Google text endpoint validation, zero-cent deduplicated ledger entries and no paid fallback. Paid adapters retain positive cost/budget gates. Free-mode image/carousel production uses templates; Reel scenes already use templates. Hindi narration and the written-caption policies remain intact. The flag assumes an unbilled Google project; API keys cannot prove billing status. See GEMINI-FREE-TIER.md.

@@ -21,6 +21,9 @@ const models = {
 export function geminiFreeTierOnly() {
   return process.env.GEMINI_FREE_TIER_ONLY === "1";
 }
+export function geminiApiKey() {
+  return process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+}
 export function assertFreeGemini(
   kind: "text" | "audio",
   model: string,
@@ -39,7 +42,7 @@ export function textProvider(critic = false) {
   const free = geminiFreeTierOnly();
   const base = process.env.TEXT_BASE_URL || (free ? geminiTextBase : "");
   const key = free
-    ? process.env.GEMINI_API_KEY || process.env.TEXT_API_KEY
+    ? geminiApiKey() || process.env.TEXT_API_KEY
     : process.env.TEXT_API_KEY;
   const model =
     (critic ? process.env.CRITIC_MODEL : undefined) ||

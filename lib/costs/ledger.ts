@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db";
 import { assertFreeGemini } from "./gemini-free-tier";
+import { assertFreeTextModel } from "../content/free-models";
 export async function reserve(
   db: Database,
   subject: string,
@@ -25,6 +26,15 @@ export async function reserveFreeGemini(
 ) {
   assertFreeGemini(kind, model, base);
   return reserveAmount(db, subject, provider, dedupe, 0);
+}
+export async function reserveFreeText(
+  db: Database,
+  subject: string,
+  dedupe: string,
+  modelId: string,
+) {
+  assertFreeTextModel(modelId);
+  return reserveAmount(db, subject, `free-text:${modelId}`, dedupe, 0);
 }
 async function reserveAmount(
   db: Database,
