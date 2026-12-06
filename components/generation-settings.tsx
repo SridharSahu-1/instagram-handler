@@ -74,13 +74,15 @@ export function GenerationSettings() {
         </dd>
         <dt>Reel rendering</dt>
         <dd>
-          Separate media worker required by the current release. Workerless
-          cloud rendering is pending.
+          Generate automatically finds and checks matching photographs, then
+          renders on Vercel. Saved work can be continued if a request reaches
+          its time limit. Scheduled publication still requires the scheduling
+          worker.
         </dd>
         <dt>AI images and video clips</dt>
         <dd>
-          No free generation service connected. Current free mode uses template
-          visuals.
+          Automatic generation uses licensed stock photographs. Photographic AI
+          generation and generated video clips are not enabled.
         </dd>
       </dl>
     </section>

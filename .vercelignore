@@ -10,3 +10,6 @@ test-results
 playwright-report
 *.tsbuildinfo
 deploy/private
+
+.playwright-mcp
+.DS_Store

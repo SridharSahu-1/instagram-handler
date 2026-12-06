@@ -2,7 +2,17 @@
 
 Status: ready for implementation. Updated: 8 November 2026.
 
+Quota/quality checkpoint, 12 November 2026: repair saves research and validated results, queues bounded free-provider waits, reduces image/planning calls, removes generic scored fillers and improves new Reel story/motion treatment. Mock/browser/local-render evidence is in [docs/PROGRESS.md](./docs/PROGRESS.md); no quota-consuming live AI probe was used for this repair. Release `dpl_Cscr2mbfU6kALARMcDaogLBPPKX1` is promoted. Focused tests, typecheck, lint, build, mock browser and production shortlist/telemetry/playback checks passed; no live model call was used for this repair.
+
+Owner-approved diagram checkpoint, 12 November 2026: abstract claims may use clearly labeled, locally rendered explanatory diagrams checked against each exact sentence. Concrete subjects retain matched photographs and final publishing approval is unchanged. All 25 focused tests, typecheck, lint and build passed; four diagram tests passed again after rejection-cache cleanup. Release `dpl_FrnWgxKam9YqCvqWUrds6ZBfavuV` is promoted. The reported real Reel completed narration and rendering as draft `43a3ab80-c454-490c-9d47-5d14161b8ea4`; production playback/range checks passed, with final publishing approval still pending. Details are tracked in [docs/PROGRESS.md](./docs/PROGRESS.md).
+
+Photo discovery recovery checkpoint, 12 November 2026: added keyless Wikimedia Commons alongside bounded Openverse searches, saved progress and one simpler-query recovery plan. Enabled the existing free Groq Qwen vision route with three-image batches and saved quota waits. All 30 focused tests, typecheck, lint and build passed. Release `dpl_AYKHFwu5bQQphXw9HvfnDiLXx5gc` is promoted and production login/dashboard verification passed. Live retries verified scene 1 and quota-aware continuation; the abstract-topic Reel outcome is tracked in [docs/PROGRESS.md](./docs/PROGRESS.md). No live Reel completion is claimed from source discovery alone.
+
+Login reliability checkpoint, 12 November 2026: production logs reproduced stale Server Action IDs causing HTTP 409 before password verification. Login now uses a stable native `/api/login` POST with existing authentication/lockout, same-origin enforcement and HTTP 303 navigation. All 11 focused authentication tests, typecheck, lint, build and isolated browser verification passed. Release `dpl_8p9aPiQNWpf1WDsmG2pSC3VwcibM` is promoted; real staged and production owner login/dashboard verification passed. Details are in [docs/PROGRESS.md](./docs/PROGRESS.md). Live Reel acceptance remains separate.
+
 This is the implementation sequence for the fully standalone app. It supersedes the delivery outline in PLAN.md; PLAN.md remains the product/architecture context and ALGORITHM-RESEARCH.md remains the source-backed ranking research.
+
+Extended Reel checkpoint, 26 November 2026: Ideas accepts 15–180-second targets, checked photographic motion clips, animated diagrams and an original 2D cat-story workflow. The local renderer caches individual shots and uses measured dialogue for the final edit. See [docs/PROGRESS.md](./docs/PROGRESS.md) for verification and deployment status.
 
 ## 1. Release contract
 
@@ -26,7 +36,17 @@ The initial user is one owner operating one Instagram professional account. Nich
 
 Out of first release: multi-user SaaS/billing, automated follows/likes/DMs, automatic comment posting, Stories, native music selection, competitor-private analytics, and unverified viral prediction scores.
 
+Owner default, 12 November 2026: all new live media follows the approved photographic, speech-synced standard in [docs/PRODUCTION-STANDARD.md](./docs/PRODUCTION-STANDARD.md). Production requires reviewed source media for each exact sentence/slide and waits when it is missing. Existing approved content is preserved; fixtures stay distinguishable.
+
+Release checkpoint, 12 November 2026: Vercel on-demand rendering deployed and promoted as `dpl_FaHCfDuRiY5vQWVRJgP3gtJeACBR`. Full suite passed 133 tests; final focused render/queue tests, typecheck, lint, build and the owner browser Render-to-draft flow passed. The exact cloud build rendered a 1080 × 1920 H.264/48 kHz AAC synthetic Reel and verified private storage writes/reads. Owner-requested rendering no longer needs a standalone worker. Unattended scheduling still does; live reviewed speech/content acceptance, public publication and M7 remain open. See [docs/VERCEL-RENDERING.md](./docs/VERCEL-RENDERING.md) and [docs/PROGRESS.md](./docs/PROGRESS.md).
+
 ## 2. Independence and repository
+
+Latest owner instruction, 12 November 2026: the Generate action must automatically research, select and inspect licensed photographs, then render finished posts/carousels/Reels without uploads or scene-by-scene owner selection. Automated image checks replace mandatory manual source review for that path; final revision-bound publishing approval and all provider/budget/pause protections remain. Manual upload/editing stays optional.
+
+Automatic workflow implementation checkpoint: default UI, keyless source discovery, per-scene pixel review, source attribution and Vercel job continuation are implemented. Full suite passed 142 tests before the final reliability additions; final focused suite passed 30 tests and the mock browser completed automatic image/Reel drafts. Live free-provider acceptance remains open following HTTP 503/429 and source-selection failures; do not equate fixture/browser success with a completed real narrated Reel. See [docs/PROGRESS.md](./docs/PROGRESS.md).
+
+Automatic workflow deployed: `dpl_HbMBMrWnshhTQsRWT8F1mrDEMMm6` is READY and promoted to the canonical Vercel URL. Authenticated production verification confirms an enabled automatic Generate action with no required upload or review checkbox inputs, healthy web/database, private owner authentication and dry-run preserved. The external live generation gate described above is still open.
 
 Everything lives in `instagram-handler/`: package manifest and lockfile, application code, migrations, worker, Docker files, tests, configuration, documentation, and CI. No imports, credentials, database tables, jobs, or deployment dependencies are shared with `x-handler/`.
 
@@ -178,8 +198,8 @@ Depends on: M3 pipeline; shares job infrastructure from M1.
 
 - Generate a script and storyboard with a clear opening and demonstrated payoff.
 - Support owner-uploaded recordings, generated images, diagrams, and template animation.
-- Generate narration, create verified word/segment timing using provider alignment or a transcription/alignment step, and compose captions.
-- Build FFmpeg composition at the initial 1080 × 1920 preset, approximately 15–45 seconds; expose duration as an experiment setting.
+- Generate narration at its natural rate, create verified word/segment timing using provider alignment or a transcription/alignment step, and compose captions. Bind each shot to its spoken segment; do not infer visual subjects from equal time slots or stretch speech to fill a preset runtime. Shorter scripts keep their natural length without silent padding.
+- Compose at 1080 × 1920 with owner-selectable 15–180-second targets for new automatic Reels. Use measured natural speech and cache encoded scenes independently.
 - Add cover creation, phone-sized preview, audio-level checks, missing-frame checks, encoding validation, and final asset upload.
 - Allow scene-specific regeneration and cache unchanged intermediate assets.
 - Connect final approval, scheduled Reel publishing, metrics, and manual export.

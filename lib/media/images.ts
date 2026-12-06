@@ -110,3 +110,39 @@ export async function validateImage(bytes: Buffer) {
     throw new Error("Image dimensions, encoding, or size are not publishable");
   return { width: meta.width, height: meta.height, format: meta.format };
 }
+
+/** Full-frame photographic layout. Live production never substitutes decoration. */
+export async function renderPhotographicPost(input: {
+  brand: Brand;
+  slide: Concept["slides"][number];
+  art: Buffer;
+  index: number;
+  total: number;
+  credit: string;
+  generated: boolean;
+  portrait?: boolean;
+}) {
+  const height = input.portrait ? 1920 : 1350;
+  const title = wrap(input.slide.title, 24),
+    body = wrap(input.slide.body, 40);
+  if (title.length > 3 || body.length > 4)
+    throw new Error(
+      "Shorten the photographic headline to 70 characters and body to 160 characters before rendering",
+    );
+  const start = height - (title.length * 78 + body.length * 42 + 175);
+  const overlay =
+    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="${height}"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#020817" stop-opacity=".7"/><stop offset=".25" stop-color="#020817" stop-opacity=".05"/><stop offset=".45" stop-color="#020817" stop-opacity=".4"/><stop offset="1" stop-color="#020817" stop-opacity=".95"/></linearGradient></defs>
+ <rect width="1080" height="${height}" fill="url(#shade)"/>
+ ${textLines(input.brand.niche.toUpperCase(), 70, 80, 20, 65, "#fff6e8", 600)}
+ <rect x="70" y="${start - 35}" width="45" height="6" rx="3" fill="${input.brand.color}"/>
+ ${textLines(input.slide.title, 70, start + 25, 62, 24, "#fff9f0", 700)}
+ ${textLines(input.slide.body, 70, start + title.length * 78 + 45, 32, 40, "#e0e8f0")}
+ ${textLines(`${input.generated ? "AI-generated illustration" : "Image"} · ${input.credit}`.slice(0, 110), 70, height - 66, 17, 65, "#c1cfdf")}
+ <text x="1010" y="${height - 30}" text-anchor="end" font-family="Arial" font-size="17" fill="#d8e4ef">${input.index + 1} / ${input.total}</text></svg>`);
+  return sharp(input.art, { limitInputPixels: 25000000 })
+    .rotate()
+    .resize(1080, height, { fit: "cover" })
+    .composite([{ input: overlay }])
+    .jpeg({ quality: 92 })
+    .toBuffer();
+}

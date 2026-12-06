@@ -6,6 +6,7 @@ import { research } from "./search";
 import { publicTrends } from "./public-trends";
 import {
   brandFingerprint,
+  discoveryVersion,
   rankSuggestions,
   type DiscoveryFeed,
   type Candidate,
@@ -25,7 +26,7 @@ export async function readDiscovery(db: Database) {
   )
     return null;
   return brand &&
-    feed?.version === 2 &&
+    feed?.version === discoveryVersion &&
     feed.brandFingerprint === brandFingerprint(brand)
     ? feed
     : null;
@@ -106,7 +107,7 @@ export async function discoverIdeas(
       "No matching live evidence was found. The suggestions below are evergreen hypotheses, not observed trends.",
     );
   const feed: DiscoveryFeed = {
-    version: 2,
+    version: discoveryVersion,
     mode,
     collectedAt: now.toISOString(),
     brandFingerprint: brandFingerprint(brand),

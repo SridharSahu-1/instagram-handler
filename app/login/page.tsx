@@ -1,4 +1,3 @@
-import { login } from "@/lib/auth/actions";
 import { redirect } from "next/navigation";
 import { deploymentIssues } from "@/lib/deployment";
 export const dynamic = "force-dynamic";
@@ -21,7 +20,7 @@ export default async function Login({
           Your content, creative process, and next experiment. All in one
           independent studio.
         </p>
-        <form action={login}>
+        <form action="/api/login" method="post">
           <label htmlFor="password">Owner password</label>
           <input
             id="password"

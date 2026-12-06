@@ -5,14 +5,16 @@ import { getBrand } from "@/lib/content/brand";
 import { readDiscovery } from "@/lib/research/discovery";
 import { rankSuggestions } from "@/lib/research/suggestions";
 import { DiscoveryBoard } from "./discovery-board";
+import { accounts } from "@/lib/instagram/accounts";
 export async function Candidates() {
   const db = await database();
-  const [brand, feed, recent] = await Promise.all([
+  const [brand, feed, recent, accountList] = await Promise.all([
     getBrand(db),
     readDiscovery(db),
     db.query<{ topic: string }>(
       "SELECT topic FROM ideas WHERE created_at>now()-interval '30 days'",
     ),
+    accounts(),
   ]);
   if (!brand)
     return (
@@ -28,6 +30,9 @@ export async function Candidates() {
     );
   return (
     <DiscoveryBoard
+      accounts={accountList
+        .filter((a) => a.state === "connected")
+        .map((a) => ({ id: a.id, username: a.username }))}
       feed={feed}
       suggestions={
         feed?.candidates ??

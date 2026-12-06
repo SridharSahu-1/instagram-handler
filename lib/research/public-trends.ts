@@ -17,7 +17,7 @@ export function topicWords(text: string) {
 export function relevance(text: string, brand: Brand, pillar?: string) {
   const words = new Set(topicWords(text)),
     keywords = topicWords(
-      `${brand.niche} ${pillar ?? ""} ${brand.pillars.join(" ")}`,
+      `${brand.niche} ${pillar ?? brand.pillars.join(" ")}`,
     );
   return keywords.filter((w) => words.has(w)).length;
 }
@@ -207,8 +207,23 @@ export async function publicTrends(
   const sources: Source[] = [],
     warnings: string[] = [];
   const results = await Promise.allSettled([
-    newsTrends(brand, pillar, now),
-    hackerNewsTrends(brand, pillar, now),
+    Promise.allSettled(
+      (pillar ? [pillar] : brand.pillars.slice(0, 3)).map((p) =>
+        newsTrends(brand, p, now),
+      ),
+    ).then((results) => {
+      const successful = results
+        .filter((r) => r.status === "fulfilled")
+        .flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+      if (!results.some((r) => r.status === "fulfilled"))
+        throw new Error("News feeds unavailable");
+      return successful;
+    }),
+    /developer|programmer|coding|software engineer|researcher/i.test(
+      `${brand.niche} ${brand.audience}`,
+    )
+      ? hackerNewsTrends(brand, pillar, now)
+      : Promise.resolve([]),
   ]);
   for (let i = 0; i < results.length; i++) {
     const r = results[i];

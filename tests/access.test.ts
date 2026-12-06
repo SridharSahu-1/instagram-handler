@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { requireOwner, createSession } from "../lib/auth/session";
 import { login } from "../lib/auth/actions";
+import { POST as loginPost } from "../app/api/login/route";
 import { finishOAuth, connectMock } from "../lib/instagram/accounts";
 const secret = "testing-session-key-at-least-32-characters";
 describe("owner and OAuth boundaries", () => {
@@ -63,6 +64,44 @@ describe("owner and OAuth boundaries", () => {
       expect.objectContaining({ httpOnly: true, sameSite: "lax" }),
     );
   });
+  function loginRequest(password: string, origin = "https://studio.example") {
+    return new Request("http://localhost/api/login", {
+      method: "POST",
+      headers: { host: "studio.example", "x-forwarded-proto": "https", origin },
+      body: new URLSearchParams({ password }),
+    });
+  }
+  it("accepts a native login POST without a deployment-specific action ID", async () => {
+    const response = await loginPost(loginRequest("test-password-123"));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(cookieJar.set).toHaveBeenCalledWith(
+      "ih_session",
+      expect.any(String),
+      expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/" }),
+    );
+  });
+  it("rejects cross-origin and missing-origin login before recording attempts", async () => {
+    for (const origin of ["https://other.example", "null", ""]) {
+      expect(
+        (await loginPost(loginRequest("test-password-123", origin))).status,
+      ).toBe(403);
+    }
+    expect(cookieJar.set).not.toHaveBeenCalled();
+    expect(await db.query("SELECT * FROM login_attempts")).toHaveLength(0);
+  });
+  it("preserves incorrect-password and lockout handling on the stable endpoint", async () => {
+    for (let i = 0; i < 10; i++) {
+      const response = await loginPost(loginRequest("wrong"));
+      expect(response.status).toBe(303);
+      expect(response.headers.get("Location")).toBe("/login?error=invalid");
+    }
+    const response = await loginPost(loginRequest("test-password-123"));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/login?error=limited");
+    expect(cookieJar.set).not.toHaveBeenCalled();
+  });
   it("rejects unknown or expired OAuth states before making a remote call", async () => {
     const remote = vi.fn();
     vi.stubGlobal("fetch", remote);
@@ -96,6 +135,50 @@ describe("owner and OAuth boundaries", () => {
     expect(account.token_encrypted).toBeNull();
     vi.stubEnv("PROVIDER_MODE", "live");
     await expect(connectMock()).rejects.toThrow(/disabled/);
+  });
+  it("protects private visual uploads and source previews", async () => {
+    const { uploadReviewedVisual } =
+      await import("../app/ideas/visual-actions");
+    const { GET } = await import("../app/api/visuals/[id]/route");
+    await expect(uploadReviewedVisual({}, new FormData())).rejects.toThrow(
+      "REDIRECT:/login",
+    );
+    await expect(
+      GET(new Request("http://localhost/api/visuals/fixture"), {
+        params: Promise.resolve({ id: "fixture" }),
+      }),
+    ).rejects.toThrow("REDIRECT:/login");
+    cookieJar.get.mockReturnValue({ value: await createSession(secret) });
+    const sharp = (await import("sharp")).default;
+    const { uploadVisual } = await import("../lib/media/visual-upload");
+    const assetId = await uploadVisual(db, {
+      bytes: await sharp({
+        create: { width: 600, height: 600, channels: 3, background: "#446688" },
+      })
+        .jpeg()
+        .toBuffer(),
+      mime: "image/jpeg",
+      provenance: "generated",
+      credit: "PRIVATE FIXTURE",
+      sourceUrl: "",
+    });
+    const response = await GET(
+      new Request(`http://localhost/api/visuals/${assetId}`, {
+        headers: { range: "bytes=0-3" },
+      }),
+      { params: Promise.resolve({ id: assetId }) },
+    );
+    expect(response.status).toBe(206);
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    const { GET: publicMedia } = await import("../app/api/media/[id]/route");
+    expect(
+      (
+        await publicMedia(
+          new Request(`http://localhost/api/media/${assetId}`),
+          { params: Promise.resolve({ id: assetId }) },
+        )
+      ).status,
+    ).toBe(404);
   });
   it("requires an owner session before Buffer discovery, connection or reconciliation", async () => {
     const { discoverBufferChannels, selectBufferChannel } =

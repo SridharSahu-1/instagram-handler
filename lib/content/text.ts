@@ -10,6 +10,10 @@ export async function generateJson<T>(
   critic = false,
 ) {
   if (freeLlmEnabled()) return generateFreeJson(db, request);
+  if (request.images?.length)
+    throw new Error(
+      "Enable the free model router for automatic image checks; paid vision fallback is disabled",
+    );
   const { base, key, model, free } = textProvider(critic);
   const charge = free
     ? await reserveFreeGemini(

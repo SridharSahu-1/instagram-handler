@@ -11,20 +11,27 @@ export const dynamic = "force-dynamic";
 export default async function Operations() {
   await requireOwner();
   const db = await database();
-  const [heartbeat, jobs, uncertain, costs] = await Promise.all([
-    db.query<{ value: string; age: string }>(
-      "SELECT value,extract(epoch FROM (now()-updated_at)) AS age FROM settings WHERE key='worker_heartbeat'",
-    ),
-    db.query<{ id: string; type: string; error: string }>(
-      "SELECT * FROM jobs WHERE status='failed' ORDER BY updated_at DESC LIMIT 20",
-    ),
-    db.query<{ id: string; topic: string; buffer: boolean }>(
-      "SELECT s.id,d.topic,EXISTS(SELECT 1 FROM buffer_submissions b WHERE b.scheduled_id=s.id) AS buffer FROM scheduled_posts s JOIN drafts d ON d.id=s.draft_id WHERE s.status='needs_reconciliation'",
-    ),
-    db.query<{ id: string; provider: string; reserved_cents: number }>(
-      "SELECT * FROM cost_events WHERE status<>'settled' ORDER BY created_at DESC LIMIT 30",
-    ),
-  ]);
+  const [heartbeat, jobs, uncertain, costs, renderCheck, aiRequests] =
+    await Promise.all([
+      db.query<{ value: string; age: string }>(
+        "SELECT value,extract(epoch FROM (now()-updated_at)) AS age FROM settings WHERE key='worker_heartbeat'",
+      ),
+      db.query<{ id: string; type: string; error: string }>(
+        "SELECT * FROM jobs WHERE status='failed' ORDER BY updated_at DESC LIMIT 20",
+      ),
+      db.query<{ id: string; topic: string; buffer: boolean }>(
+        "SELECT s.id,d.topic,EXISTS(SELECT 1 FROM buffer_submissions b WHERE b.scheduled_id=s.id) AS buffer FROM scheduled_posts s JOIN drafts d ON d.id=s.draft_id WHERE s.status='needs_reconciliation'",
+      ),
+      db.query<{ id: string; provider: string; reserved_cents: number }>(
+        "SELECT * FROM cost_events WHERE status<>'settled' ORDER BY created_at DESC LIMIT 30",
+      ),
+      db.query<{ value: { verifiedAt: string } }>(
+        "SELECT value FROM settings WHERE key='vercel_render_check'",
+      ),
+      db.query<{ provider: string; requests: string; vision: string }>(
+        "SELECT detail->>'provider' AS provider,count(*)::text AS requests,count(*) FILTER(WHERE detail->>'kind'='vision')::text AS vision FROM audit_logs WHERE action='free_text_request' AND created_at>now()-interval '24 hours' GROUP BY detail->>'provider' ORDER BY provider",
+      ),
+    ]);
   const age = heartbeat[0] ? Math.floor(Number(heartbeat[0].age)) : null;
   return (
     <Shell active="operations">
@@ -38,13 +45,53 @@ export default async function Operations() {
         </div>
       </div>
       <div className="notice">
+        <strong>On-demand rendering on Vercel</strong>
+        <span>
+          {renderCheck[0]
+            ? `Render and storage check passed (synthetic fixture): ${renderCheck[0].value.verifiedAt}`
+            : "Use Render selected concept in Ideas. Cloud render/storage acceptance has not been verified yet."}{" "}
+          Live narration requires configured providers and reviewed visuals.
+        </span>
+      </div>
+      <div className="notice">
         <strong>Worker heartbeat</strong>
         <span>
           {age === null
-            ? "No standalone worker heartbeat yet"
+            ? "No scheduling worker heartbeat yet. On-demand rendering runs separately on Vercel."
             : `${age} seconds ago${age > 120 ? " — check the worker" : ""}`}
         </span>
       </div>
+      <section className="panel">
+        <h2>Recorded AI requests · last 24 hours</h2>
+        <p>
+          One Reel uses separate script, planning and image-check requests.
+          Providers limit requests and tokens rather than exported video
+          duration. Counts begin with this tracking update and include failed
+          attempts.
+        </p>
+        {aiRequests.length ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th>Requests</th>
+                <th>Image checks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {aiRequests.map((row) => (
+                <tr key={row.provider}>
+                  <td>{row.provider}</td>
+                  <td>{row.requests}</td>
+                  <td>{row.vision}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p>No requests recorded since tracking was enabled.</p>
+        )}
+      </section>
       <section className="panel">
         <h2>Uncertain publications</h2>
         {uncertain.map((s) => (

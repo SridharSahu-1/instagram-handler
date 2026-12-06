@@ -4,6 +4,8 @@
 
 Set FREE_LLM_MODE=1 to route concept generation and editorial checks through these four supported models. Keep GEMINI_FREE_TIER_ONLY=1 for free-tier speech and template visuals. Requests try configured models in the listed order.
 
+Automatic generation now uses licensed photographs and actual image checks rather than requiring template visuals or owner uploads. Vision requests exclude text-only routes, check OpenRouter's image modality/free pricing, and can fall back from Flash-Lite to the explicitly allowlisted free `gemini-3.8-flash` model with the existing Google key. This vision-only route requires `GEMINI_FREE_TIER_ONLY=1` and reserves zero cents. It does not change the four selectable text routes or promise independent/unlimited quotas. See [AUTOMATIC-GENERATION.md](./AUTOMATIC-GENERATION.md).
+
 | Model | Provider model ID | Environment key |
 | --- | --- | --- |
 | Gemini 3.5 Flash-Lite | gemini-3.5-flash-lite | GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY |
@@ -19,7 +21,7 @@ Each attempt validates its output and records zero-cent usage and sanitized diag
 
 Run `pnpm check:models` explicitly to send one small JSON probe per configured model. It uses an isolated in-memory database and reports sanitized status. Builds and fixture tests run independently of this diagnostic command. Vercel Secret/Sensitive values are write-only after saving, so reusing an existing project's credentials requires the original values from the owner's password manager or local source.
 
-Current setup still needs the three model keys in Instagram Handler Production. Buffer, database, R2 and Telegram variables were present during the production metadata audit. Live model access, Hindi speech quality, R2 read/write, hosted rendering and full publication acceptance remain unverified. Workerless rendering, Pexels integration and remote Buffer scheduling are described in FREE-CLOUD-PLAN.md.
+The three model keys are now saved in Instagram Handler Production and activated by deployment `dpl_9iEQG1P5qFcLAFamt3ceLXRCkSfy`. Live Gemini/Groq JSON and Gemini Hindi speech requests succeeded locally; OpenRouter returned 429. Automatic Reel scripts still failed validation and production rendering remains dependent on a separate worker. See [FREE-REEL-SOURCES.md](./FREE-REEL-SOURCES.md) for the verified scope and free media research. Workerless rendering, Pexels integration and remote Buffer scheduling are described in FREE-CLOUD-PLAN.md.
 
 Provider references checked 11 November 2026 include [Groq free-plan models](https://console.groq.com/docs/rate-limits), [OpenRouter's model catalog](https://openrouter.ai/api/v1/models), [OpenRouter free variants](https://openrouter.ai/docs/guides/routing/model-variants/free) and [Vercel Secret variables](https://vercel.com/docs/environment-variables/sensitive-environment-variables).
 

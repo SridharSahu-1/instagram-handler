@@ -26,6 +26,7 @@ export async function claim(
   db: Database,
   types?: string[],
   leaseSeconds = 120,
+  jobId?: string,
 ): Promise<Job | undefined> {
   const token = randomUUID();
   // Each claim is a single atomic statement; the lease token fences stale workers.
@@ -33,8 +34,9 @@ export async function claim(
     `UPDATE jobs SET status='running',lease_token=$1,lease_until=now()+($2*interval '1 second'),attempts=attempts+1,updated_at=now()
     WHERE id=(SELECT id FROM jobs WHERE due_at<=now() AND attempts<max_attempts
       AND (status='queued' OR (status='running' AND lease_until<now())) AND ($3::text[] IS NULL OR type=ANY($3::text[]))
+      AND ($4::text IS NULL OR id=$4)
       ORDER BY due_at,created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`,
-    [token, leaseSeconds, types ?? null],
+    [token, leaseSeconds, types ?? null, jobId ?? null],
   );
   // Exhausted crashed jobs should not remain displayed as running forever.
   await db.query(

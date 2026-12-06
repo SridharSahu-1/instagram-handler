@@ -1,4 +1,5 @@
 import { database, type Database } from "../db";
+import { prepareAutomatic } from "../content/automatic";
 import { claim, complete, fail, heartbeat, enqueue } from "./queue";
 import { paused } from "../content/drafts";
 import {
@@ -7,6 +8,7 @@ import {
   recordPublication,
 } from "../instagram/publish";
 import { InstagramError } from "../instagram/client";
+import { FreeProviderWait } from "../content/free-provider-wait";
 import { produceImages } from "../media/production";
 import { notifyReview } from "../telegram/bot";
 import { produceReel } from "../media/reels";
@@ -21,6 +23,12 @@ import {
   planDaily,
   maybeAutopublish,
 } from "../learning/automation";
+// Network timeouts and dropped connections; provider quota waits use FreeProviderWait instead.
+export function transientError(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  if (error.name === "TimeoutError" || error.name === "AbortError") return true;
+  return error instanceof TypeError && error.message === "fetch failed";
+}
 export async function repairScheduledJobs(db: Database) {
   const missing = await db.query<{ id: string; scheduled_at: Date }>(
     "SELECT id,scheduled_at FROM scheduled_posts WHERE status IN ('scheduled','preparing','buffer_pending')",
@@ -45,9 +53,9 @@ export async function repairScheduledJobs(db: Database) {
   await ensureMetricJobs(db);
   await ensureRecurringJobs(db);
 }
-export async function runOne(db: Database, types?: string[]) {
+export async function runOne(db: Database, types?: string[], jobId?: string) {
   if (await paused(db)) return false;
-  const job = await claim(db, types);
+  const job = await claim(db, types, 120, jobId);
   if (!job) return false;
   let lostLease = false;
   const assertLease = async () => {
@@ -64,7 +72,8 @@ export async function runOne(db: Database, types?: string[]) {
       });
   }, 20000);
   try {
-    if (job.type === "publish")
+    if (job.type === "automatic") await prepareAutomatic(db, job, assertLease);
+    else if (job.type === "publish")
       await publishScheduled(db, String(job.payload.scheduledId), assertLease);
     else if (job.type === "produce") {
       const [idea] = await db.query<{ format: string }>(
@@ -110,20 +119,41 @@ export async function runOne(db: Database, types?: string[]) {
     else throw new Error("Unknown job type");
     await complete(db, job);
   } catch (error) {
-    if (error instanceof Deferred)
+    if (
+      error instanceof FreeProviderWait &&
+      Number(job.payload.freeProviderWaits ?? 0) >= 4
+    )
+      await fail(
+        db,
+        job,
+        false,
+        "Free AI providers are still unavailable after four saved retries. Your research and completed scenes are preserved. Continue later after provider capacity resets; paid fallback remains disabled.",
+      );
+    else if (error instanceof Deferred)
       await db.query(
-        "UPDATE jobs SET status='queued',attempts=greatest(0,attempts-1),lease_token=NULL,lease_until=NULL,due_at=$3 WHERE id=$1 AND lease_token=$2 AND lease_until>now()",
+        "UPDATE jobs SET status='queued',attempts=greatest(0,attempts-1),lease_token=NULL,lease_until=NULL,due_at=$3,payload=payload||$4::jsonb WHERE id=$1 AND lease_token=$2 AND lease_until>now()",
         [
           job.id,
           job.lease_token,
           error.retryAt ?? new Date(Date.now() + 30000),
+          JSON.stringify({
+            freeProviderWaits:
+              error instanceof FreeProviderWait
+                ? Number(job.payload.freeProviderWaits ?? 0) + 1
+                : 0,
+          }),
         ],
       );
     else {
+      // Publish keeps the stricter rule: an ambiguous network failure must reconcile, not resend.
+      const retryable =
+        error instanceof InstagramError
+          ? error.retryable
+          : job.type !== "publish" && transientError(error);
       const terminal = await fail(
         db,
         job,
-        error instanceof InstagramError && error.retryable,
+        retryable,
         error instanceof Error ? error.message : "Job failed",
       );
       if (terminal && job.type === "produce")

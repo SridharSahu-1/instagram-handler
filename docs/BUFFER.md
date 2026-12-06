@@ -41,7 +41,7 @@ Manual browser uploads still pass through a Server Action and therefore remain s
 
 The studio does not import Buffer metrics in this version. Its experimental metric surface is not a drop-in replacement for Meta insights. View performance in Buffer; studio metrics remain missing rather than fabricated. Buffer publications are excluded from Meta insights jobs. Research, generation and budget controls remain available, but timing recommendations without account performance are still cold-start estimates.
 
-This branch does not connect a real Buffer account, store a real API key, deploy a worker, make paid generation calls or publish publicly as a test. Those require the owner setup and a deliberate real pilot. The main production deployment is unchanged until this branch is deliberately released.
+Buffer is the owner's selected production path as of 11 November 2026; direct Meta developer registration is not required. The recorded production checkpoints in [DEPLOYMENT-VERCEL.md](./DEPLOYMENT-VERCEL.md) confirm the Buffer integration was deployed and @the_why_club1 connected through live read-only discovery. Worker hosting, generation providers, real storage/media verification and a deliberately authorized public pilot remain pending. `DRY_RUN=1` remains the recorded production setting; a connected channel does not establish successful publication.
 
 ## Verification
 

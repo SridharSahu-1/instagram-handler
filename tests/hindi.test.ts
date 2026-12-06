@@ -149,6 +149,48 @@ describe("Hindi learning channel", () => {
     expect(ass).toContain("Noto Sans Devanagari");
     expect(ass).toContain("सीखने");
   });
+  it("rejects a Sun-to-sky translation mismatch before requesting speech", async () => {
+    await saveBrand(db, {
+      ...profile,
+      captionLanguage: "English",
+      subtitleLanguage: "English",
+    });
+    await db.query(
+      "INSERT INTO accounts(id,username,mode) VALUES ('alignment-check','alignment','mock') ON CONFLICT DO NOTHING",
+    );
+    const id = await generateIdea(db, "Why the sky is blue", "reel", [source]);
+    const [idea] = await db.query<Idea>("SELECT * FROM ideas WHERE id=$1", [
+      id,
+    ]);
+    const pairs = [
+      {
+        spoken: "सूरज की रोशनी में कई रंग होते हैं।",
+        caption: "The sky looks blue.",
+      },
+      {
+        spoken: "हवा नीली रोशनी को अधिक बिखेरती है।",
+        caption: "Air scatters blue light more.",
+      },
+      {
+        spoken: "इसलिए दिन में आसमान नीला दिखता है।",
+        caption: "That is why the sky looks blue.",
+      },
+    ];
+    idea.concepts[0].narration = pairs.map((p) => p.spoken).join(" ");
+    idea.concepts[0].subtitleSegments = pairs;
+    await db.query(
+      "UPDATE ideas SET concepts=$2::jsonb,state='concept_selected',brief=brief||'{\"chosen\":0}'::jsonb WHERE id=$1",
+      [id, JSON.stringify(idea.concepts)],
+    );
+    await requestProduction(db, id, "alignment-check");
+    vi.stubEnv("PROVIDER_MODE", "live");
+    const provider = vi.fn();
+    vi.stubGlobal("fetch", provider);
+    await expect(
+      produceReel(db, id, "alignment-check", async () => {}),
+    ).rejects.toThrow(/different visual subjects/);
+    expect(provider).not.toHaveBeenCalled();
+  });
 
   it("keeps Hindi speech while producing English or Romanized Hindi captions and subtitles", async () => {
     for (const style of ["English", "Romanized Hindi"] as const) {

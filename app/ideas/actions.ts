@@ -40,6 +40,11 @@ export async function selectConcept(form: FormData) {
   concepts[index] = conceptSchema.parse({
     ...concepts[index],
     hook: String(form.get("hook")),
+    payoff: String(form.get("payoff") ?? concepts[index].payoff),
+    slides: concepts[index].slides.map((slide, i) => ({
+      title: String(form.get(`slide_title_${i}`) ?? slide.title),
+      body: String(form.get(`slide_body_${i}`) ?? slide.body),
+    })),
     caption: String(form.get("caption")),
     narration: pairs
       ? pairs.map((s) => s.spoken.trim()).join(" ")
@@ -52,7 +57,11 @@ export async function selectConcept(form: FormData) {
   validateCaption(concepts[index], writing.post);
   if (idea.format === "reel") {
     validateNarrationLanguage([concepts[index]], brand.language);
-    reelTextSegments(concepts[index], writing.subtitles);
+    reelTextSegments(
+      concepts[index],
+      writing.subtitles,
+      Boolean(idea.brief.reel),
+    );
   }
   if (form.get("reviewed") !== "on")
     throw new Error(

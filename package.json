@@ -21,7 +21,8 @@
     "demo": "node --import tsx scripts/demo.ts",
     "render:samples": "node --import tsx scripts/render-samples.ts",
     "backup:local": "node --import tsx scripts/backup-local.ts",
-    "test:buffer:e2e": "node --import tsx scripts/buffer-browser-test.ts"
+    "test:buffer:e2e": "node --import tsx scripts/buffer-browser-test.ts",
+    "test:visuals:e2e": "node --import tsx scripts/visual-browser-test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.13",
@@ -48,5 +49,9 @@
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vitest": "5.0.5"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/linux-x64": "4.1.0",
+    "@ffprobe-installer/linux-x64": "5.2.0"
   }
 }

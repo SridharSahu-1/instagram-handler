@@ -44,7 +44,9 @@ export type FreeModel = (typeof freeModels)[number];
 export function freeLlmEnabled() {
   return process.env.FREE_LLM_MODE === "1";
 }
-export function modelKey(model: FreeModel) {
+export function modelKey(
+  model: Pick<FreeModel, "provider"> & { keyName: string },
+) {
   return model.provider === "gemini"
     ? geminiApiKey()
     : process.env[model.keyName];

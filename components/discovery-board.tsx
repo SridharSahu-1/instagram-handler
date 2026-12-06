@@ -6,6 +6,7 @@ import {
   type DiscoveryActionState,
 } from "@/app/ideas/discovery-actions";
 import type { Candidate, DiscoveryFeed } from "@/lib/research/suggestions";
+import { GenerateContent, type GenerationAccount } from "./generate-content";
 const initial: DiscoveryActionState = {};
 const categories = {
   all: "All ideas",
@@ -17,9 +18,11 @@ const categories = {
 function SuggestionCard({
   candidate: c,
   rank,
+  accounts,
 }: {
   candidate: Candidate;
   rank: number;
+  accounts: GenerationAccount[];
 }) {
   const [state, action, pending] = useActionState(useSuggestion, initial);
   return (
@@ -30,8 +33,14 @@ function SuggestionCard({
           className="opportunity-score"
           title="An editorial prioritization score, not a percentage chance of virality"
         >
-          {c.score}
-          <small>/100 opportunity</small>
+          {c.sources.length ? (
+            <>
+              {c.score}
+              <small>/100 editorial priority</small>
+            </>
+          ) : (
+            <small>Unscored · research needed</small>
+          )}
         </span>
       </div>
       <span className="eyebrow">
@@ -95,25 +104,34 @@ function SuggestionCard({
           ))}
         </ul>
       </details>
-      <form action={action} className="suggestion-action">
-        <input type="hidden" name="candidateId" value={c.id} />
-        <label>
-          Make it a
-          <select name="format" defaultValue={c.format}>
-            <option value="reel">Reel</option>
-            <option value="carousel">Carousel</option>
-            <option value="image">Image</option>
-          </select>
-        </label>
-        <button className="button primary" disabled={pending}>
-          {pending ? "Creating concepts…" : "Develop this idea ↗"}
-        </button>
-        {state.error ? (
-          <p role="alert" className="error">
-            {state.error}
-          </p>
-        ) : null}
-      </form>
+      <GenerateContent
+        topic={c.topic}
+        format={c.format}
+        candidateId={c.id}
+        accounts={accounts}
+      />
+      <details>
+        <summary>Optional: edit concepts first</summary>
+        <form action={action} className="suggestion-action">
+          <input type="hidden" name="candidateId" value={c.id} />
+          <label>
+            Make it a
+            <select name="format" defaultValue={c.format}>
+              <option value="reel">Reel</option>
+              <option value="carousel">Carousel</option>
+              <option value="image">Image</option>
+            </select>
+          </label>
+          <button className="button primary" disabled={pending}>
+            {pending ? "Creating concepts…" : "Develop this idea ↗"}
+          </button>
+          {state.error ? (
+            <p role="alert" className="error">
+              {state.error}
+            </p>
+          ) : null}
+        </form>
+      </details>
     </article>
   );
 }
@@ -122,11 +140,13 @@ export function DiscoveryBoard({
   suggestions,
   generationMode,
   paidSearchAvailable,
+  accounts,
 }: {
   feed: DiscoveryFeed | null;
   suggestions: Candidate[];
   generationMode: string;
   paidSearchAvailable: boolean;
+  accounts: GenerationAccount[];
 }) {
   const [filter, setFilter] = useState<keyof typeof categories>("all");
   const [state, action, pending] = useActionState(refreshDiscovery, initial);
@@ -146,8 +166,8 @@ export function DiscoveryBoard({
           </span>
           <h2 id="discovery-heading">What should you post next?</h2>
           <p>
-            Fresh topics, original angles, and a reason to share. Pick an idea
-            and turn it into three concepts.
+            Specific questions and source-backed topics for your audience. Pick
+            an idea to research and generate.
           </p>
         </div>
         <form action={action} className="discovery-refresh">
@@ -181,9 +201,9 @@ export function DiscoveryBoard({
         </span>
       </div>
       <p className="discovery-explainer">
-        Opportunity scores rank ideas for testing; they are not viral
-        probabilities. News and community traction do not establish that a post
-        is viral on Instagram.
+        Scores prioritize source-backed ideas for testing; unsourced ideas stay
+        unscored. They are not viral probabilities. News and community traction
+        do not establish that a post is viral on Instagram.
       </p>
       {generationMode === "mock" ? (
         <div className="notice">
@@ -249,6 +269,7 @@ export function DiscoveryBoard({
           {visible.map((c) => (
             <SuggestionCard
               key={c.id}
+              accounts={accounts}
               candidate={c}
               rank={suggestions.findIndex((s) => s.id === c.id) + 1}
             />

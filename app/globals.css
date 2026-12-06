@@ -597,6 +597,8 @@ textarea {
   .sidebar nav {
     display: flex;
     gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
   }
   .nav-link {
     margin: 0;

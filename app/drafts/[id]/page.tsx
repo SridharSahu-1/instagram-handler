@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Shell } from "@/components/shell";
 import { requireOwner } from "@/lib/auth/session";
 import { database } from "@/lib/db";
+import type { StockPhoto } from "@/lib/media/stock-search";
 import { type Draft } from "@/lib/content/drafts";
 import { saveCaption, scheduleDraft } from "../actions";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export default async function DraftPage({
     await database()
   ).query<Draft>("SELECT * FROM drafts WHERE id=$1", [id]);
   if (!draft) notFound();
+  const mediaCredits =
+    (draft.brief?.mediaCredits as StockPhoto[] | undefined) ?? [];
   const editable = [
     "final_review",
     "scheduled",
@@ -69,6 +72,20 @@ export default async function DraftPage({
               ),
             )}
           </div>
+          {mediaCredits.length ? (
+            <details>
+              <summary>Visual sources and credits</summary>
+              <ul>
+                {mediaCredits.map((source) => (
+                  <li key={source.sourceUrl}>
+                    <a href={source.sourceUrl}>{source.title}</a> by{" "}
+                    {source.creator} ·{" "}
+                    <a href={source.licenseUrl}>{source.license}</a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </section>
         <section className="panel">
           <h2>Caption & approval</h2>

@@ -1,6 +1,7 @@
 import type { Brand } from "./brand";
 import type { Concept } from "./concepts";
 import { createHash } from "node:crypto";
+import { maxReelWords } from "./reel-options";
 import { narrationSegments } from "../media/video";
 
 export type TextStyle = "Original" | "English" | "Romanized Hindi";
@@ -45,19 +46,24 @@ export function validateCaption(concept: Concept, style: TextStyle) {
       "Post captions must use English letters; keep the Hindi transcript in narration",
     );
 }
-export function reelTextSegments(concept: Concept, style: TextStyle) {
+export function reelTextSegments(
+  concept: Concept,
+  style: TextStyle,
+  extended = false,
+) {
+  const maxWords = extended ? maxReelWords : 100;
   if (!concept.subtitleSegments) {
     if (style !== "Original")
       throw new Error(
         "Translated video subtitles are missing; regenerate or review this concept before rendering",
       );
-    return narrationSegments(concept.narration).map((text) => ({
+    return narrationSegments(concept.narration, maxWords).map((text) => ({
       spoken: text,
       caption: text,
     }));
   }
   const normalize = (text: string) => text.trim().replace(/\s+/gu, " ");
-  narrationSegments(concept.narration); // Preserve the existing total narration limits.
+  narrationSegments(concept.narration, maxWords); // Preserve the existing total narration limits.
   if (
     normalize(concept.subtitleSegments.map((s) => s.spoken).join(" ")) !==
     normalize(concept.narration)
@@ -84,10 +90,12 @@ export function reelTextSegments(concept: Concept, style: TextStyle) {
 export const isHindi = (language: string) =>
   /^(hindi|hi(?:-IN)?|हिन्दी|हिंदी)$/iu.test(language.trim());
 
-export function narrationInstructions(language: string) {
+export function narrationInstructions(language: string, hasTarget = false) {
+  const length = hasTarget ? "" : " Use 15–100 words.";
   return isHindi(language)
-    ? "Write narration in natural spoken Hindi using Devanagari. English technical terms are allowed when useful, but the explanation must remain primarily Hindi. Use 15–100 words, a relatable analogy and a clear takeaway. Do not put voice directions in the spoken transcript."
-    : `Write narration in ${language}, using 15–100 words. Do not put voice directions in the spoken transcript.`;
+    ? "Write narration in natural spoken Hindi using Devanagari. English technical terms are allowed when useful, but the explanation must remain primarily Hindi. Use a relatable analogy and a clear takeaway. Do not put voice directions in the spoken transcript." +
+        length
+    : `Write narration in ${language}. Do not put voice directions in the spoken transcript.${length}`;
 }
 
 export function validateNarrationLanguage(
@@ -108,5 +116,5 @@ export function validateNarrationLanguage(
 }
 
 export function speechStyle(brand: Brand) {
-  return `Natural ${brand.language} narration. ${brand.narrator}. ${brand.tone}. Read the supplied transcript exactly; voice directions are not spoken content.`;
+  return `Natural ${brand.language} narration at normal conversational speed. No slow or dramatic delivery, no artificial pauses or stretching. ${brand.narrator}. ${brand.tone}. Read the supplied transcript exactly; voice directions are not spoken content.`;
 }

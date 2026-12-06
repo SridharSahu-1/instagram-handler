@@ -1,3 +1,4 @@
+import { productionStandard } from "../media/visual-policy";
 import { z } from "zod";
 import type { Database } from "../db";
 import { env } from "../env";
@@ -151,6 +152,19 @@ export async function planDaily(db: Database) {
       }),
     ],
   );
+  if (!idea.mock) {
+    await db.query(
+      "INSERT INTO audit_logs(action,detail) VALUES('production_waiting_for_visuals',$1::jsonb)",
+      [
+        JSON.stringify({
+          ideaId: id,
+          standard: productionStandard,
+          reason: "Owner visual review required before live media production",
+        }),
+      ],
+    );
+    return;
+  }
   await requestProduction(db, id, config.accountId);
 }
 export async function maybeAutopublish(db: Database, draftId: string) {
@@ -169,7 +183,8 @@ export async function maybeAutopublish(db: Database, draftId: string) {
     draft.state !== "final_review" ||
     draft.account_id !== config.accountId ||
     !config.formats.includes(draft.format) ||
-    draft.brief.fixture === true
+    draft.brief.fixture === true ||
+    Boolean(draft.brief.automaticGeneration)
   )
     return false;
   const quality = draft.brief.quality as

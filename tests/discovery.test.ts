@@ -104,6 +104,86 @@ describe("idea discovery evidence and ranking", () => {
       similar("AI workflows for developers", "AI workflow for developer"),
     ).toBe(true);
   });
+  it("offers concrete curiosity questions without synthetic 40-point filler", () => {
+    const broad = {
+      ...brand,
+      niche: "Fun Hindi explainers",
+      audience: "Curious everyday learners",
+      pillars: [
+        "Science and space",
+        "Technology and AI",
+        "Psychology and human behaviour",
+        "History and culture",
+      ],
+    };
+    const ideas = rankSuggestions(broad, [], [], now);
+    expect(ideas.some((c) => c.topic.includes("recorded voice"))).toBe(true);
+    expect(ideas.some((c) => c.pillar === "Technology and AI")).toBe(true);
+    expect(
+      ideas.every(
+        (c) => c.topic.endsWith("?") && c.score === 0 && !c.sources.length,
+      ),
+    ).toBe(true);
+    expect(ideas.some((c) => c.topic.includes("when using"))).toBe(false);
+    expect(
+      rankSuggestions(broad, [], [ideas[0].topic], now).some(
+        (c) => c.topic === ideas[0].topic,
+      ),
+    ).toBe(false);
+  });
+  it("does not inject specialist community stories into a broad explainer audience", async () => {
+    const remote = vi.fn(
+      async (input: string) =>
+        new Response(input ? "<rss><channel></channel></rss>" : ""),
+    );
+    vi.stubGlobal("fetch", remote);
+    const broad = {
+      ...brand,
+      niche: "Fun Hindi explainers",
+      audience: "Curious everyday learners",
+      pillars: ["Science and space", "Technology and AI", "Psychology"],
+    };
+    await publicTrends(broad, undefined, now);
+    expect(remote).toHaveBeenCalledTimes(3);
+    expect(
+      remote.mock.calls.every(([url]) =>
+        String(url).includes("news.google.com"),
+      ),
+    ).toBe(true);
+    vi.unstubAllGlobals();
+  });
+  it("keeps curiosity questions visible when many news stories are available", () => {
+    const broad = {
+      ...brand,
+      niche: "Fun Hindi science explainers",
+      audience: "Curious everyday learners",
+      pillars: ["Science and space", "Technology and AI", "Psychology"],
+    };
+    const sources = Array.from({ length: 15 }, (_, index) =>
+      story({
+        title: `Science discovery subject${index}`,
+        url: `https://example.com/article-${index}`,
+        excerpt: `Science discovery subject${index}`,
+        traction: undefined,
+      }),
+    );
+    sources.push(
+      story({
+        title: "Six researchers win science foundation prizes",
+        excerpt: "Science prizes",
+        traction: undefined,
+      }),
+    );
+    const ideas = rankSuggestions(broad, sources, [], now);
+    expect(ideas).toHaveLength(12);
+    expect(ideas.filter((c) => c.sources.length)).toHaveLength(6);
+    expect(ideas[1].topic).toBe(
+      "Why does your recorded voice sound different?",
+    );
+    expect(ideas.some((c) => c.topic.includes("foundation prizes"))).toBe(
+      false,
+    );
+  });
   it("merges duplicated article evidence without losing traction or inflating publishers", () => {
     const candidates = rankSuggestions(
       brand,

@@ -53,7 +53,10 @@ try {
   await page.getByRole("button", { name: "Save creative direction" }).click();
   await page.getByRole("link", { name: "Ideas & research" }).click();
   await page
-    .getByLabel("Your next topic")
+    .getByText("Optional: develop and edit concepts manually", { exact: true })
+    .click();
+  await page
+    .locator('details form input[name="topic"]')
     .fill(`A browser-tested workflow ${Date.now()}`);
   await page
     .getByRole("button", { name: /Research & create 3 concepts/ })
@@ -64,6 +67,10 @@ try {
     .check();
   await page
     .getByRole("button", { name: "Save & select this concept" })
+    .first()
+    .click();
+  await page
+    .getByText("Optional: upload or choose visuals yourself", { exact: true })
     .first()
     .click();
   await page.getByRole("button", { name: /Render selected concept/ }).click();

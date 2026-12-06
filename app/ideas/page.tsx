@@ -7,13 +7,16 @@ import { database } from "@/lib/db";
 import { type Idea } from "@/lib/content/generate";
 import { getBrand } from "@/lib/content/brand";
 import { newIdea, selectConcept } from "./actions";
+import { accounts } from "@/lib/instagram/accounts";
+import { GenerateContent } from "@/components/generate-content";
 export const dynamic = "force-dynamic";
 export default async function Ideas() {
   await requireOwner();
   const db = await database();
-  const [brand, ideas] = await Promise.all([
+  const [brand, ideas, accountList] = await Promise.all([
     getBrand(db),
     db.query<Idea>("SELECT * FROM ideas ORDER BY created_at DESC LIMIT 20"),
+    accounts(),
   ]);
   return (
     <Shell active="ideas">
@@ -33,33 +36,43 @@ export default async function Ideas() {
       <section className="panel spaced">
         <h2>Have your own topic?</h2>
         {brand ? (
-          <form action={newIdea} className="idea-form">
-            <label>
-              Your next topic
-              <input
-                name="topic"
-                required
-                maxLength={180}
-                placeholder={`An original angle on ${brand.niche}`}
-              />
-            </label>
-            <label>
-              Format
-              <select name="format">
-                <option value="carousel">Carousel</option>
-                <option value="image">Image</option>
-                <option value="reel">Reel</option>
-              </select>
-            </label>
-            <button className="button primary">
-              Research & create 3 concepts ↗
-            </button>
-          </form>
-        ) : (
-          <p>
-            <Link href="/settings">Complete your audience setup first ↗</Link>
-          </p>
-        )}
+          <GenerateContent
+            accounts={accountList
+              .filter((a) => a.state === "connected")
+              .map((a) => ({ id: a.id, username: a.username }))}
+          />
+        ) : null}
+        <details>
+          <summary>Optional: develop and edit concepts manually</summary>
+          {brand ? (
+            <form action={newIdea} className="idea-form">
+              <label>
+                Your next topic
+                <input
+                  name="topic"
+                  required
+                  maxLength={180}
+                  placeholder={`An original angle on ${brand.niche}`}
+                />
+              </label>
+              <label>
+                Format
+                <select name="format">
+                  <option value="carousel">Carousel</option>
+                  <option value="image">Image</option>
+                  <option value="reel">Reel</option>
+                </select>
+              </label>
+              <button className="button primary">
+                Research & create 3 concepts ↗
+              </button>
+            </form>
+          ) : (
+            <p>
+              <Link href="/settings">Complete your audience setup first ↗</Link>
+            </p>
+          )}
+        </details>
       </section>
       {ideas.map((idea) => (
         <section className="panel spaced" id={idea.id} key={idea.id}>
@@ -105,15 +118,38 @@ export default async function Ideas() {
                   Opening hook
                   <textarea name="hook" defaultValue={c.hook} maxLength={160} />
                 </label>
-                <p>{c.payoff}</p>
+                <label>
+                  Key takeaway
+                  <textarea
+                    name="payoff"
+                    defaultValue={c.payoff}
+                    maxLength={idea.format === "image" ? 160 : 400}
+                    required
+                  />
+                </label>
                 <details>
                   <summary>Outline</summary>
                   {c.slides.map((s, i) => (
-                    <p key={i}>
-                      <strong>{s.title}</strong>
-                      <br />
-                      {s.body}
-                    </p>
+                    <div className="stack" key={i}>
+                      <label>
+                        Slide {i + 1} headline
+                        <textarea
+                          name={`slide_title_${i}`}
+                          defaultValue={s.title}
+                          maxLength={70}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Slide {i + 1} copy
+                        <textarea
+                          name={`slide_body_${i}`}
+                          defaultValue={s.body}
+                          maxLength={160}
+                          required
+                        />
+                      </label>
+                    </div>
                   ))}
                 </details>
                 <label>

@@ -1,6 +1,12 @@
 # Vercel deployment plan
 
-Status: Settings repair `dpl_E4H6LucrvTB1vnQwQ8qvku6qjY2U` (application commit `472ae5c`) is READY at https://instagram-handler.vercel.app. Migration 0008 repaired double-encoded JSON. Authenticated studio pages return 200, and @the_why_club1 is connected through Buffer after live read-only discovery. Worker hosting, generation providers, R2 media verification and a real publishing pilot remain pending. DRY_RUN=1.
+Latest release (12 November 2026): `dpl_HbMBMrWnshhTQsRWT8F1mrDEMMm6` is READY and promoted to https://instagram-handler.vercel.app. **Generate automatically** now researches, selects/checks licensed photographs and drives rendering without mandatory uploads or per-scene owner checkboxes. Production read-only verification confirmed the enabled action, no required upload/review inputs, health/readiness 200, anonymous generation 401, no browser errors and dry-run preserved. Local full-suite checkpoint: 142 tests; final focused suite: 30 tests; final mock browser completed automatic image/Reel drafts and retry input preservation; typecheck/lint/build passed. **A completed live automatic Reel/post remains unverified:** live acceptance reached script/first photo but later stopped on source matching and Gemini 503/OpenRouter 429. No paid fallback or public post ran. See [AUTOMATIC-GENERATION.md](./AUTOMATIC-GENERATION.md) and [PROGRESS.md](./PROGRESS.md). Older release IDs below are historical.
+
+Current release (12 November 2026): `dpl_FaHCfDuRiY5vQWVRJgP3gtJeACBR` is READY and promoted to https://instagram-handler.vercel.app. **Owner-requested Reel rendering now runs on Vercel**, using the existing Postgres queue, bundled FFmpeg/ffprobe and reviewed visual policy. The exact promoted build rendered a private 1080 × 1920 H.264/48 kHz AAC synthetic fixture and verified the storage write/read checksum. Full suite: 133 tests; final focused suite: 10 tests; typecheck, lint, build and owner browser Render-to-draft flow passed. Scheduled publication/planning/notification work still needs the separate worker. Live speech/content acceptance and public publication remain open; dry-run is retained. See [VERCEL-RENDERING.md](./VERCEL-RENDERING.md) and [PROGRESS.md](./PROGRESS.md). Earlier worker-blocked checkpoints below are historical.
+
+Latest release verification (12 November 2026): `dpl_Hpf2XViMMyYCiCq4qiqktisjKDTX` is READY and promoted to https://instagram-handler.vercel.app. Cloud migrations/build and authenticated post-deploy web/database checks passed. Local validation passed 129 tests, typecheck, lint, build and the mock visual-review browser check. **Production cannot process queued Reels yet: Operations reports “No standalone worker heartbeat yet”.** Configure/run the separate FFmpeg worker with shared production database/storage; actual hosted narration/render and storage delivery remain unverified. Dry-run remains enabled. No paid provider call or public post was made. This checkpoint supersedes earlier deployment IDs below; see [PROGRESS.md](./PROGRESS.md).
+
+Status: Photographic standard release `dpl_3YEu3rDb7CEpXvjrEbh993AbFLzT` is READY at https://instagram-handler.vercel.app (12 November 2026). New live posts/carousels/Reels require reviewed source media and use the approved photographic/native-speech standard. Authenticated Settings returned 200 and confirmed the default, Buffer connected, four model-key presence rows and DRY_RUN=1. TELEGRAM_SETUP_ON_DEPLOY=0. Worker hosting, actual production media/storage acceptance and a reviewed publishing pilot remain pending. See [PRODUCTION-STANDARD.md](./PRODUCTION-STANDARD.md).
 
 Earlier checkpoints below document setup history; this status is the current verified state.
 
@@ -8,13 +14,13 @@ Earlier checkpoints below document setup history; this status is the current ver
 
 | Service                              | Responsibility                                         | Owner input                                                    |
 | ------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------- |
-| Vercel                               | Next.js dashboard, authentication, OAuth, API handlers | Vercel account/team                                            |
+| Vercel                               | Dashboard, authentication, APIs and on-demand media rendering | Vercel account/team                                     |
 | External Postgres                    | Accounts, encrypted tokens, approvals, jobs, analytics | Database connection URL; pooled connection recommended for web |
 | Private S3-compatible bucket         | Original and final media                               | HTTPS endpoint, bucket, region, access key, secret key         |
-| Separate continuously running worker | FFmpeg rendering, generation, due publishing, metrics  | A computer kept awake or a container host                      |
-| Meta                                 | Instagram connection and publishing                    | Professional Instagram account and Meta developer app          |
+| Separate continuously running worker | Unattended planning, due publishing, metrics and queued notifications; optional alternative render host | A computer kept awake or a container host |
+| Buffer                               | Instagram connection and publishing                    | Professional Instagram channel and `BUFFER_API_KEY`            |
 
-Vercel does not replace the persistent worker. A local worker stops when its computer sleeps. Web and worker must share the database, storage, app URL and token-encryption key. Keep the app independent of X Handler.
+Owner-requested media rendering runs on Vercel through the bounded function described in [VERCEL-RENDERING.md](./VERCEL-RENDERING.md). Unattended scheduling still needs the persistent worker. A local worker stops when its computer sleeps. Web and worker must share the database, storage, app URL and token-encryption key. Keep the app independent of X Handler.
 
 ## 1. Prepare services and credentials
 
@@ -28,6 +34,7 @@ TOKEN_ENCRYPTION_KEY=YOUR-DIFFERENT-RANDOM-SECRET-AT-LEAST-32-CHARACTERS
 OWNER_PASSWORD=YOUR-STRONG-PASSWORD-AT-LEAST-12-CHARACTERS
 PROVIDER_MODE=live
 DRY_RUN=1
+BUFFER_API_KEY=YOUR-PRIVATE-BUFFER-PERSONAL-KEY
 MEDIA_STORAGE=s3
 S3_ENDPOINT=https://YOUR-STORAGE-ENDPOINT
 S3_BUCKET=YOUR-PRIVATE-BUCKET
@@ -66,7 +73,7 @@ Verify the final storage delivery URL is fetchable by Meta, originals remain pri
 
 ## 5. Connect Instagram and optional providers
 
-Configure `META_APP_ID`, `META_APP_SECRET` and the supported API version. Register the exact callback `${APP_URL}/api/instagram/callback` in the Meta developer app. Complete Instagram OAuth from Settings using a professional account and verify the read-only capability probe.
+Buffer is the owner's selected production publishing integration (11 November 2026). Keep `BUFFER_API_KEY` configured privately on both web and worker and select **@the_why_club1 via Buffer** in Settings and when creating drafts. The production checkpoint above records this channel as connected. Follow [BUFFER.md](./BUFFER.md) for setup and reconciliation. `META_APP_ID` and `META_APP_SECRET` are not required for this path; Meta developer registration is not a release dependency for Buffer publishing. Keep `DRY_RUN=1` until the reviewed public pilot is deliberately authorized. Buffer publication metrics are not imported into the studio; inspect performance in Buffer.
 
 For AI generation, configure text endpoint/key/model, Gemini image and speech models/key, conservative per-call estimates, and explicit per-post/daily/monthly caps. See `.env.example` for names. Public-feed idea discovery does not require paid generation credentials. Telegram notifications additionally require a dedicated bot, owner/chat IDs and webhook secret; they are optional for dashboard use.
 
@@ -86,7 +93,7 @@ No public publication, paid generation, successful cloud deployment or productio
 
 The generated session secret, token-encryption key and owner password are retained in `deploy/private/production-access.env` with mode 0600. After explicit owner permission, they were stored as sensitive variables in Instagram Handler’s Vercel production environment. No credential values were printed in chat or included in the source archive. Production settings use `DRY_RUN=1`.
 
-Media bucket credentials, Meta authorization and generation provider settings remain owner inputs. Database migrations, worker deployment and large-media adaptation remain release tasks.
+The current status at the top supersedes these earlier setup checkpoints. Buffer replaces direct Meta authorization for this production path. Worker hosting, generation provider setup, storage verification and a reviewed public pilot remain pending as recorded above.
 
 For Telegram, create a dedicated bot using [BotFather](https://t.me/BotFather), send `/newbot`, and save its token in `TELEGRAM_BOT_TOKEN` in the ignored private `deploy/private/telegram.env` file. Open the new bot and press Start. The owner/chat IDs can then be obtained from the new bot’s updates. A random webhook secret has already been generated in that private file. Do not paste the token into chat or reuse the X bot. Configure the token, IDs and secret in production/worker environments, then deliberately register the HTTPS `/api/telegram` webhook after database readiness passes. Telegram remains unconnected until those steps are performed.
 

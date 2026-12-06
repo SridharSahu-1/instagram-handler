@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import type { Brand } from "../content/brand";
 import type { Source } from "../content/concepts";
 import { topicWords, relevance } from "./public-trends";
+import { evergreenSeeds } from "./evergreen";
+export const discoveryVersion = 4 as const;
 
 export type Candidate = {
   id: string;
@@ -19,7 +21,7 @@ export type Candidate = {
   publishedAt?: string;
 };
 export type DiscoveryFeed = {
-  version: 2;
+  version: typeof discoveryVersion;
   mode: "live" | "demo";
   collectedAt: string;
   brandFingerprint: string;
@@ -67,8 +69,21 @@ export function rankSuggestions(
   now = new Date(),
   pillar?: string,
 ): Candidate[] {
+  const broadAudience =
+    !/developer|programmer|coding|software engineer|researcher/i.test(
+      `${brand.niche} ${brand.audience}`,
+    );
   const groups: Source[][] = [];
   for (const source of sources) {
+    if (
+      broadAudience &&
+      !source.fixture &&
+      !/\bwhy\b|\bhow\b|\?|myster|discover/i.test(source.title) &&
+      /\bprizes?\b|\bawards?\b|conference|summit|launches.{0,40}movement|welcome.{0,40}astronaut|appoints?|announces?.{0,30}partnership/i.test(
+        source.title,
+      )
+    )
+      continue;
     if (source.publishedAt) {
       const age = now.getTime() - new Date(source.publishedAt).getTime();
       if (!Number.isFinite(age) || age > 7 * 86400000 || age < -300000)
@@ -112,12 +127,12 @@ export function rankSuggestions(
         (a, b) =>
           relevance(
             `${topic} ${group[0].excerpt}`,
-            { ...brand, pillars: [b] },
+            { ...brand, niche: "", pillars: [b] },
             b,
           ) -
           relevance(
             `${topic} ${group[0].excerpt}`,
-            { ...brand, pillars: [a] },
+            { ...brand, niche: "", pillars: [a] },
             a,
           ),
       )[0];
@@ -205,7 +220,10 @@ export function rankSuggestions(
         kind: fixture ? "demo" : trending ? "trending" : "potential",
         fit,
         score: Math.round(fixture ? Math.min(score, 60) : score),
-        hook: `What “${topic}” changes for you`.slice(0, 160),
+        hook: (topic.endsWith("?")
+          ? topic
+          : `${topic} — the simple explanation`
+        ).slice(0, 160),
         angle: angle(topic, chosenPillar, format),
         format,
         reasons,
@@ -217,51 +235,50 @@ export function rankSuggestions(
       },
     ];
   });
-  for (const p of pillar ? [pillar] : brand.pillars) {
-    for (const [topic, hook, format] of [
-      [
-        `The most common mistake when using ${p}`,
-        `Before you try ${p}, check this first`,
-        "reel",
-      ],
-      [
-        `A before-and-after example of ${p}`,
-        `Same task, two approaches to ${p}`,
-        "reel",
-      ],
-      [
-        `A practical checklist for ${p}`,
-        `Save these steps for your next ${p} project`,
-        "carousel",
-      ],
-    ] as const) {
-      const title = topic.slice(0, 180);
+  const pillars = pillar ? [pillar] : brand.pillars;
+  // Round-robin concrete questions across pillars; no generic scored filler.
+  for (let round = 0; round < 5; round++)
+    for (const p of pillars) {
+      const entry = evergreenSeeds(p)[round];
       if (
-        recent.some((r) => similar(r, title)) ||
-        candidates.some((c) => similar(c.topic, title))
+        !entry ||
+        recent.some((r) => similar(r, entry.topic)) ||
+        candidates.some((c) => similar(c.topic, entry.topic))
       )
         continue;
       candidates.push({
-        id: id(title, p),
-        topic: title,
+        id: id(entry.topic, p),
+        topic: entry.topic,
         pillar: p,
         kind: "evergreen",
-        fit: 20,
-        score: 40,
-        hook: hook.slice(0, 160),
-        angle: angle(title, p, format),
-        format,
+        fit: Math.min(30, relevance(entry.topic, brand, p) * 6),
+        score: 0,
+        hook: entry.hook,
+        angle: entry.angle,
+        format: entry.format,
         reasons: [
-          `Built around your ${p} pillar`,
-          "Concrete examples or checklists offer a natural reason to share",
+          "A specific everyday question with a concrete visual opening",
+          "An editorial starting point for your audience; research is still required",
         ],
         limitations: [
-          "Creative hypothesis; no observed trend or viral-post evidence",
-          "Research the specific claims before production",
+          "Unscored editorial idea; no trend or performance evidence",
+          "Research the exact explanation before production",
         ],
         sources: [],
       });
     }
+  const ranked = candidates.sort((a, b) => b.score - a.score);
+  if (!broadAudience) return ranked.slice(0, 12);
+  const sourced = ranked.filter((c) => c.sources.length).slice(0, 6);
+  const questions = ranked.filter((c) => !c.sources.length);
+  const blended: Candidate[] = [];
+  for (
+    let index = 0;
+    blended.length < 12 && index < Math.max(sourced.length, questions.length);
+    index++
+  ) {
+    if (sourced[index]) blended.push(sourced[index]);
+    if (questions[index] && blended.length < 12) blended.push(questions[index]);
   }
-  return candidates.sort((a, b) => b.score - a.score).slice(0, 12);
+  return blended;
 }

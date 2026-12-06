@@ -33,7 +33,7 @@ async function lane(types: string[], maintenance = false) {
 try {
   await Promise.all([
     lane(["publish", "notify", "metrics", "weekly_report"], true),
-    lane(["produce", "daily_plan"]),
+    lane(["automatic", "produce", "daily_plan"]),
   ]);
 } finally {
   await db.close();

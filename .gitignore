@@ -10,3 +10,9 @@ playwright-report/
 .cache/
 .vercel/
 deploy/private/
+
+.playwright-mcp/
+.DS_Store
+
+# Local creative exports and renders
+output/

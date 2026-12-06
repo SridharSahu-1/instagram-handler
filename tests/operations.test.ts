@@ -8,7 +8,7 @@ import {
 } from "../lib/media/object-storage";
 import { parseEnv } from "../lib/env";
 import { migrate, type Database } from "../lib/db";
-import { runOne } from "../lib/jobs/runner";
+import { runOne, transientError } from "../lib/jobs/runner";
 const config: StorageConfig = {
   endpoint: "https://objects.example.com",
   bucket: "studio",
@@ -137,4 +137,18 @@ describe("operations and storage", () => {
       await restored.close();
     }
   }, 60000);
+  it("retries only network timeouts and dropped connections as transient", () => {
+    expect(transientError(new TypeError("fetch failed"))).toBe(true);
+    expect(transientError(new DOMException("timed out", "TimeoutError"))).toBe(
+      true,
+    );
+    expect(transientError(new DOMException("aborted", "AbortError"))).toBe(
+      true,
+    );
+    expect(transientError(new TypeError("Cannot read properties"))).toBe(false);
+    expect(
+      transientError(new Error("Choose a concept before production")),
+    ).toBe(false);
+    expect(transientError("fetch failed")).toBe(false);
+  });
 });

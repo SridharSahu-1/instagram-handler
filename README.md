@@ -37,6 +37,10 @@ pnpm test:e2e # needs pnpm dev running and a matching Playwright browser
 
 Tests use isolated in-memory databases and mocked network responses. No paid provider calls or public posts run in tests.
 
+## Default content style
+
+New live posts, carousels and Reels use the photographic standard: matching media, natural-speed narration, measured captions and source provenance. **Generate automatically** researches, finds and checks licensed photographs, then renders finished content on Vercel without uploads or scene checkboxes. Manual editing/uploading remains optional; final publishing approval is retained. Missing or unsuitable sources stop generation without a generic or paid fallback. Existing approved drafts remain unchanged. See [docs/AUTOMATIC-GENERATION.md](./docs/AUTOMATIC-GENERATION.md) and [docs/PRODUCTION-STANDARD.md](./docs/PRODUCTION-STANDARD.md).
+
 ## Connect Instagram
 
 **Buffer:** Connect your Creator/Business Instagram account in Buffer, create a personal API key and save `BUFFER_API_KEY` privately on both the web app and worker. In Settings, choose **Load Instagram channels from Buffer**, then select the exact channel. No personal Meta developer app is needed. The studio retains scheduling/approval until the due worker run, then hands off to Buffer; a handoff is not counted as publication until Buffer reports `sent`. Keep `DRY_RUN=1` during setup. Full instructions and limits: [docs/BUFFER.md](./docs/BUFFER.md).
@@ -47,4 +51,4 @@ Credentials are encrypted at rest; remote API failures do not expose token-beari
 
 See [BUILD-PLAN.md](./BUILD-PLAN.md), [ALGORITHM-RESEARCH.md](./ALGORITHM-RESEARCH.md), and [docs/PROGRESS.md](./docs/PROGRESS.md) for scope and verified phase status.
 
-Deployment, provider configuration, and recovery procedures: [docs/RUNBOOK.md](./docs/RUNBOOK.md). Production uses independent web/worker containers, external Postgres, HTTPS, and private S3-compatible storage. No public posts or paid provider calls were made during the build.
+Deployment, provider configuration, and recovery procedures: [docs/RUNBOOK.md](./docs/RUNBOOK.md). Reviewed content can render on demand in Vercel from Ideas; see [docs/VERCEL-RENDERING.md](./docs/VERCEL-RENDERING.md). Production uses external Postgres, HTTPS, and private S3-compatible storage. Scheduled publication and unattended planning still need the separate scheduling worker. No public posts or paid provider calls were made during the build.

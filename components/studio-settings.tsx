@@ -18,6 +18,13 @@ export async function StudioSettings() {
     <div className="two-column spaced">
       <section className="panel">
         <h2>Your audience & point of view</h2>
+        <p className="notice">
+          Default style: photographs for concrete subjects and labeled
+          explanatory diagrams for abstract topics, matched to each statement.
+          Reels use natural-speed narration and sentence-synced captions.
+          Generate automatically prepares and checks each visual; manual uploads
+          are optional. The finished content needs your approval.
+        </p>
         <form action={saveStudio} className="stack">
           <label>
             Niche

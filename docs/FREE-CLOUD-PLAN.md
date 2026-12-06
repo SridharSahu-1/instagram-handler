@@ -27,7 +27,7 @@ The existing Vercel studio already provides remote browser access. Its current p
 
 ## Owner inputs still missing
 
-Production GEMINI_API_KEY is absent as of the latest read-only Vercel check. Save it privately in Vercel from an unbilled Google AI Studio project. Pexels integration would require a separate free PEXELS_API_KEY. Existing Buffer and R2 settings are separate from generation credentials.
+The owner supplied Google, Groq, OpenRouter and Tavily keys on 11 November 2026; they are now saved privately and activated in production. Authenticated Settings confirmed model-key presence. Local Gemini/Groq JSON and Gemini Hindi speech requests succeeded; automatic Reel script validation and hosted rendering remain open. Pexels/Pixabay adapters would require separate PEXELS_API_KEY/PIXABAY_API_KEY values and implementation. See [FREE-REEL-SOURCES.md](./FREE-REEL-SOURCES.md) for current free-source research and exact verification scope. Existing Buffer and R2 settings are separate from generation credentials.
 
 ## Sources checked 11 November 2026
 

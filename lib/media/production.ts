@@ -1,15 +1,18 @@
 import { createHash } from "node:crypto";
-import sharp from "sharp";
 import type { Database } from "../db";
-import { env } from "../env";
 import { type Idea } from "../content/generate";
 import { getBrand } from "../content/brand";
 import { createDraft } from "../content/drafts";
 import { enqueue } from "../jobs/queue";
-import { renderSlide, validateImage } from "./images";
-import { storeAsset, getAsset, assetBytes } from "./store";
-import { geminiMedia } from "./gemini";
-import { geminiFreeTierOnly } from "../costs/gemini-free-tier";
+import { renderSlide, renderPhotographicPost, validateImage } from "./images";
+import { storeAsset, assetBytes } from "./store";
+import type { StockPhoto } from "./stock-search";
+import { renderDiagramPost } from "./diagrams";
+import {
+  needsPhotographicVisuals,
+  reviewedVisuals,
+  productionStandard,
+} from "./visual-policy";
 
 export async function requestProduction(
   db: Database,
@@ -30,10 +33,18 @@ export async function requestProduction(
     if (!account) throw new Error("Select a connected account");
     const brand = await getBrand(tx);
     if (!brand) throw new Error("Complete brand setup first");
+    if (needsPhotographicVisuals(idea)) await reviewedVisuals(tx, idea, brand);
     // Snapshot the creative direction so retries do not render a changed brand under an old key.
     await tx.query(
       "UPDATE ideas SET state='producing',brief=brief||$2::jsonb WHERE id=$1",
-      [ideaId, JSON.stringify({ productionBrand: brand, accountId })],
+      [
+        ideaId,
+        JSON.stringify({
+          productionBrand: brand,
+          accountId,
+          productionStandard,
+        }),
+      ],
     );
     await enqueue(tx, "produce", { ideaId, accountId }, `produce:${ideaId}`);
   });
@@ -80,33 +91,12 @@ export async function produceImages(
   const concept = idea.concepts[Number(idea.brief.chosen)];
   if (!concept) throw new Error("Selected concept not found");
   const assets: string[] = [];
-  let art: Buffer | undefined;
-  if (env().PROVIDER_MODE === "live" && !geminiFreeTierOnly()) {
-    const key = `art:${idea.id}`;
-    let artId = await cachedAsset(db, key);
-    if (!artId) {
-      await assertLease();
-      const generated = await geminiMedia(db, {
-        subject: ideaId,
-        key,
-        type: "image",
-        prompt: `Create an original illustration with no text for: ${concept.visualDirection}. Topic: ${idea.topic}. No logos, watermarks, or copied artwork.`,
-      });
-      artId = await rememberAsset(
-        db,
-        key,
-        await sharp(generated.bytes, { limitInputPixels: 25000000 })
-          .jpeg()
-          .toBuffer(),
-        "image/jpeg",
-        "gemini",
-        { privateOriginal: true, providerId: generated.providerId },
-      );
-    }
-    art = await assetBytes(await getAsset(db, artId));
-  }
-  const slides =
-    idea.format === "image"
+  const visuals = needsPhotographicVisuals(idea)
+    ? await reviewedVisuals(db, idea, brand)
+    : undefined;
+  const slides = visuals
+    ? visuals.map((v) => ({ title: v.unit.title, body: v.unit.body }))
+    : idea.format === "image"
       ? [
           {
             title: concept.hook.slice(0, 70),
@@ -118,25 +108,49 @@ export async function produceImages(
     throw new Error("A carousel requires at least two slides");
   for (let i = 0; i < slides.length; i++) {
     await assertLease();
-    const key = `slide:${ideaId}:${i}:${createHash("sha256").update(JSON.stringify(slides[i])).digest("hex").slice(0, 12)}`;
+    const key = `slide:${productionStandard}:${ideaId}:${visuals?.[i].binding.assetId ?? "fixture"}:${i}:${createHash("sha256").update(JSON.stringify(slides[i])).digest("hex").slice(0, 12)}`;
     let id = await cachedAsset(db, key);
     if (!id) {
-      const bytes = await renderSlide({
-        brand,
-        slide: slides[i],
-        index: i,
-        total: slides.length,
-        art: i === 0 ? art : undefined,
-        fixture: idea.mock,
-      });
+      const visual = visuals?.[i];
+      const bytes =
+        visual?.asset.metadata.mediaKind === "diagram"
+          ? await renderDiagramPost({
+              brand,
+              title: slides[i].title,
+              body: slides[i].body,
+              art: await assetBytes(visual.asset),
+              index: i,
+              total: slides.length,
+            })
+          : visual
+            ? await renderPhotographicPost({
+                brand,
+                slide: slides[i],
+                index: i,
+                total: slides.length,
+                art: await assetBytes(visual.asset),
+                credit: String(visual.asset.metadata.credit),
+                generated: visual.asset.metadata.provenance === "generated",
+              })
+            : await renderSlide({
+                brand,
+                slide: slides[i],
+                index: i,
+                total: slides.length,
+                fixture: idea.mock,
+              });
       const metadata = await validateImage(bytes);
       id = await rememberAsset(
         db,
         key,
         bytes,
         "image/jpeg",
-        "template",
-        metadata,
+        visuals ? "photographic_composition" : "template",
+        {
+          ...metadata,
+          productionStandard,
+          sourceAssetId: visuals?.[i].asset.id ?? null,
+        },
       );
     }
     assets.push(id);
@@ -151,6 +165,56 @@ export async function finishProduction(
   caption: string,
   assets: string[],
 ) {
+  let mediaCredits: StockPhoto[] = [];
+  if (idea.brief.automaticGeneration) {
+    const rows = await db.query<{
+      metadata: {
+        mediaKind?: string;
+        stock?: StockPhoto;
+      };
+    }>("SELECT metadata FROM assets WHERE id=ANY($1::text[])", [
+      ((idea.brief.reviewedVisuals as { assetId: string }[]) ?? []).map(
+        (b) => b.assetId,
+      ),
+    ]);
+    mediaCredits = [
+      ...new Map(
+        rows.flatMap(({ metadata }) =>
+          metadata.stock
+            ? [[metadata.stock.sourceUrl, metadata.stock] as const]
+            : [],
+        ),
+      ).values(),
+    ];
+    const credits = [
+      ...new Set(
+        rows.flatMap((r) =>
+          r.metadata.stock
+            ? [
+                `${r.metadata.stock.title.slice(0, 35)} — ${r.metadata.stock.creator.slice(0, 45)} (${r.metadata.stock.license}) ${r.metadata.stock.sourceUrl} ${r.metadata.stock.licenseUrl}`,
+              ]
+            : [],
+        ),
+      ),
+    ];
+    if (credits.length) {
+      if (idea.format === "reel" && idea.brief.reel)
+        caption +=
+          "\n\nLicensed illustrative media. Scene credits appear in the video.";
+      else
+        caption += `\n\nIllustrative photos (cropped/resized):\n${credits.join("\n")}`;
+    }
+    if (rows.some((row) => row.metadata.mediaKind === "character_animation"))
+      caption +=
+        "\n\nOriginal fictional story with locally rendered 2D animation.";
+    if (rows.some((row) => row.metadata.mediaKind === "diagram"))
+      caption +=
+        "\n\nIncludes AI-planned, locally rendered explanatory diagrams. Illustrative, not real-world footage or independent evidence.";
+    if (caption.length > 2200)
+      throw new Error(
+        "Caption and required photo credits exceed 2200 characters. Shorten the caption before retrying.",
+      );
+  }
   return db.transaction(async (tx) => {
     const [existing] = await tx.query<{ id: string }>(
       "SELECT id FROM drafts WHERE idea_id=$1",
@@ -171,9 +235,11 @@ export async function finishProduction(
         idea.id,
         JSON.stringify({
           ...idea.brief,
+          ...(mediaCredits.length ? { mediaCredits } : {}),
           fixture: idea.mock,
           generatedMedia: true,
           sourceReview: "owner_review_required",
+          productionStandard,
         }),
         JSON.stringify(idea.source_pack),
       ],
