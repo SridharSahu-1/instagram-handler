@@ -399,3 +399,5 @@ Changes: job runner retries network timeouts/dropped connections for non-publish
 Deferred: the sky-explainer routing (`lib/media/storyboard.ts` and its uses) is only active for "blue sky" topics and is covered by tests and an existing test draft; it is retired with the legacy renderer when factory mode replaces it rather than ripped out now.
 
 Blocked on owner: the tool bake-off needs a phone-verified Kaggle account and API token (GPU), and the owner's listening/watching choice. No paid provider, live model, publication or production deployment was used.
+
+Phase 0 follow-up, 7 December 2026: owner approved the Next.js security upgrade and merge. Upgraded next, @next/env and eslint-config-next 16.4.3 → 16.4.5 (resolves 7 moderate advisories; `pnpm audit --prod` clean). Typecheck, lint, build and all 173 tests passed. Fast-forwarded `main` to the Phase 0 work. The Vercel project is not Git-connected, so no deployment was triggered; production still runs the release from mid-November without this upgrade. Tool bake-off remains blocked on the owner's Kaggle API token.
