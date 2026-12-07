@@ -39,6 +39,16 @@ export const freeModels = [
     keyName: "OPENROUTER_API_KEY",
     keyUrl: "https://openrouter.ai/settings/keys",
   },
+  // Stronger writer for Reel Factory scripts; last so the app's default fallback order is unchanged.
+  {
+    id: "gemini-flash",
+    name: "Gemini 3.8 Flash",
+    provider: "gemini",
+    model: "gemini-3.8-flash",
+    base: geminiTextBase,
+    keyName: "GEMINI_API_KEY",
+    keyUrl: "https://aistudio.google.com/api-keys",
+  },
 ] as const;
 export type FreeModel = (typeof freeModels)[number];
 export function freeLlmEnabled() {

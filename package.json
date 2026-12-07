@@ -22,7 +22,9 @@
     "render:samples": "node --import tsx scripts/render-samples.ts",
     "backup:local": "node --import tsx scripts/backup-local.ts",
     "test:buffer:e2e": "node --import tsx scripts/buffer-browser-test.ts",
-    "test:visuals:e2e": "node --import tsx scripts/visual-browser-test.ts"
+    "test:visuals:e2e": "node --import tsx scripts/visual-browser-test.ts",
+    "prototype": "node --import tsx scripts/prototype.ts",
+    "render:voices": "node --import tsx scripts/render-voices.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.13",
