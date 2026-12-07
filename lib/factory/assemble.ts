@@ -53,9 +53,11 @@ const assTime = (t: number) => {
 };
 const assText = (s: string) => s.replace(/[{}\\\r\n]/g, " ").trim();
 // Captions pop in word groups (≤3 words) across each line's measured duration.
-function captions(cues: { start: number; end: number; text: string }[], hook: string) {
+// Labels (e.g. "Illustration") sit top-right for their shot's span.
+function captions(cues: { start: number; end: number; text: string }[], hook: string, labels: { start: number; end: number; text: string }[]) {
   const events: string[] = [
-    `Dialogue: 1,${assTime(0)},${assTime(1.8)},Hook,,0,0,0,,{\\fad(0,200)}${assText(hook).toUpperCase()}`,
+    `Dialogue: 1,${assTime(0)},${assTime(2.6)},Hook,,0,0,0,,{\\fad(0,200)}${assText(hook)}`,
+    ...labels.map((l) => `Dialogue: 1,${assTime(l.start)},${assTime(l.end)},Label,,0,0,0,,${assText(l.text)}`),
   ];
   for (const cue of cues) {
     const words = assText(cue.text).split(/\s+/).filter(Boolean);
@@ -75,8 +77,9 @@ PlayResY: ${H}
 WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Caption,Noto Sans,82,&H00FFFFFF,&H00FFFFFF,&H00101010,&H64000000,-1,0,0,0,100,100,0,0,1,7,3,2,80,80,560,1
-Style: Hook,Noto Sans,70,&H0000E5FF,&H00FFFFFF,&H00101010,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,8,70,70,260,1
+Style: Caption,Noto Sans Black,100,&H00FFFFFF,&H00FFFFFF,&H00101010,&H64000000,0,0,0,0,100,100,0,0,1,8,3,2,70,70,600,1
+Style: Hook,Noto Sans Devanagari,76,&H00FFFFFF,&H00FFFFFF,&H40000000,&H40000000,-1,0,0,0,100,100,0,0,3,22,0,8,90,90,230,1
+Style: Label,Noto Sans,38,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,3,10,0,9,50,50,120,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 ${events.join("\n")}
@@ -89,8 +92,9 @@ export type AssembleInput = {
   take?: (lineId: string, takes: string[]) => string; // choose a voice take; default first
   music?: string;
   fontsDir: string;
+  labels?: Record<string, string>; // shotId → on-screen provenance label
 };
-export async function assemble({ dir, script, take = (_, t) => t[0], music, fontsDir }: AssembleInput) {
+export async function assemble({ dir, script, take = (_, t) => t[0], music, fontsDir, labels = {} }: AssembleInput) {
   const work = resolve(dir, "build");
   await mkdir(work, { recursive: true });
   const voiceFiles = await readdir(resolve(dir, "voices"));
@@ -99,6 +103,7 @@ export async function assemble({ dir, script, take = (_, t) => t[0], music, font
   const voices: { file: string; at: number }[] = [];
   const cues: { start: number; end: number; text: string }[] = [];
   const sfx: { name: string; at: number }[] = [];
+  const shotLabels: { start: number; end: number; text: string }[] = [];
   for (const shot of script.shots) {
     const start = clock;
     let t = clock + 0.12;
@@ -114,6 +119,7 @@ export async function assemble({ dir, script, take = (_, t) => t[0], music, font
     }
     if (shot.sfx) sfx.push({ name: shot.sfx, at: start });
     clock = Math.max(t, start + 1.5);
+    if (labels[shot.id]) shotLabels.push({ start, end: clock, text: labels[shot.id] });
     const frames = Math.round((clock - start) * FPS);
     const c = camera(shot.camera, frames);
     const clip = resolve(work, `${shot.id}.mp4`);
@@ -127,16 +133,21 @@ export async function assemble({ dir, script, take = (_, t) => t[0], music, font
   const total = clock;
   await writeFile(resolve(work, "clips.txt"), clips.map((c) => `file '${c}'`).join("\n"));
   await ffmpeg(["-f", "concat", "-safe", "0", "-i", resolve(work, "clips.txt"), "-c", "copy", resolve(work, "picture.mp4")]);
-  await writeFile(resolve(work, "captions.ass"), captions(cues, script.hookText));
+  await writeFile(resolve(work, "captions.ass"), captions(cues, script.hookText, shotLabels));
 
-  // Voice lines at their cue times; music (if any) ducks under speech; final loudness −14 LUFS / −1 dBTP.
+  // Voice lines at their cue times; music (if any) ducks under speech; then two-pass loudness to −14 LUFS / −1 dBTP.
   const inputs = voices.flatMap((v) => ["-i", v.file]);
   const placed = voices.map((v, i) => `[${i}:a]aresample=48000,adelay=${Math.round(v.at * 1000)}:all=1[v${i}]`);
   const mixVoices = `${voices.map((_, i) => `[v${i}]`).join("")}amix=inputs=${voices.length}:normalize=0,apad=whole_dur=${total.toFixed(3)}[voice]`;
   const graph = music
-    ? [...placed, mixVoices, `[voice]asplit=2[vk][vm]`, `[${voices.length}:a]aresample=48000,aloop=-1:2e9,atrim=0:${total.toFixed(3)},volume=0.35,afade=t=out:st=${Math.max(total - 1.2, 0).toFixed(3)}:d=1.2[bed]`, `[bed][vk]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350[ducked]`, `[vm][ducked]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1:LRA=11[a]`]
-    : [...placed, mixVoices, `[voice]loudnorm=I=-14:TP=-1:LRA=11[a]`];
-  await ffmpeg([...inputs, ...(music ? ["-i", music] : []), "-filter_complex", graph.join(";"), "-map", "[a]", "-ar", "48000", "-t", total.toFixed(3), resolve(work, "audio.wav")]);
+    ? [...placed, mixVoices, `[voice]asplit=2[vk][vm]`, `[${voices.length}:a]aresample=48000,aloop=-1:2e9,atrim=0:${total.toFixed(3)},volume=0.35,afade=t=out:st=${Math.max(total - 1.2, 0).toFixed(3)}:d=1.2[bed]`, `[bed][vk]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350[ducked]`, `[vm][ducked]amix=inputs=2:normalize=0[a]`]
+    : [...placed, mixVoices, `[voice]anull[a]`];
+  const mix = resolve(work, "mix.wav");
+  await ffmpeg([...inputs, ...(music ? ["-i", music] : []), "-filter_complex", graph.join(";"), "-map", "[a]", "-ar", "48000", "-t", total.toFixed(3), mix]);
+  const target = "I=-14:TP=-1:LRA=11";
+  const { stderr } = await run(process.env.FFMPEG_PATH ?? "ffmpeg", ["-hide_banner", "-nostdin", "-i", mix, "-af", `loudnorm=${target}:print_format=json`, "-f", "null", "-"], { maxBuffer: 1 << 26 });
+  const m = JSON.parse(stderr.slice(stderr.lastIndexOf("{"), stderr.lastIndexOf("}") + 1)) as Record<string, string>;
+  await ffmpeg(["-i", mix, "-af", `loudnorm=${target}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,aresample=48000`, resolve(work, "audio.wav")]);
   const out = resolve(dir, "reel.mp4");
   await ffmpeg([
     "-i", resolve(work, "picture.mp4"), "-i", resolve(work, "audio.wav"),

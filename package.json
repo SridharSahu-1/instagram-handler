@@ -25,7 +25,8 @@
     "test:visuals:e2e": "node --import tsx scripts/visual-browser-test.ts",
     "prototype": "node --import tsx scripts/prototype.ts",
     "render:voices": "node --import tsx scripts/render-voices.ts",
-    "assemble": "node --import tsx scripts/assemble-reel.ts"
+    "assemble": "node --import tsx scripts/assemble-reel.ts",
+    "render:images": "node --import tsx scripts/render-images.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.13",

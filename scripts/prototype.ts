@@ -14,7 +14,7 @@ const { connect, migrate } = await import("../lib/db");
 const { bibles } = await import("../lib/factory/bible");
 const { ideate, writersRoom, passes } = await import("../lib/factory/writers-room");
 const { parseNews } = await import("../lib/research/public-trends");
-const { freeResearch } = await import("../lib/research/free-research");
+const { researchQuestion } = await import("../lib/factory/research");
 const { FreeProviderWait } = await import("../lib/content/free-provider-wait");
 
 const { values } = parseArgs({
@@ -70,11 +70,13 @@ try {
   const topic =
     values.topic ??
     (channel === "comedy" ? "viral meme India family school exams" : "why science everyday India");
-  const sources = channel === "education" ? await freeResearch(topic) : await headlines(topic);
-  const inspiration = [
-    ...sources.map((s) => ({ title: s.title, url: s.url, summary: s.excerpt.slice(0, 1500) })),
-    ...(channel === "comedy" ? await searchTrends() : []),
-  ];
+  const inspiration =
+    channel === "education"
+      ? await patiently(() => researchQuestion(db, topic))
+      : [
+          ...(await headlines(topic)).map((s) => ({ title: s.title, url: s.url, summary: s.excerpt.slice(0, 1500) })),
+          ...(await searchTrends()),
+        ];
   log(`${inspiration.length} ${channel === "education" ? "research sources" : "trend items"} for "${topic}"`);
   const premises = await patiently(() => ideate(db, bible, topic, inspiration));
   premises.forEach((p, i) => log(`premise ${i}: ${p.premise} [${p.format}]`));

@@ -18,11 +18,19 @@ const missing: string[] = [];
 for (const shot of job.script.shots)
   await access(resolve(dir, "images", `${shot.id}.png`)).catch(() => missing.push(shot.id));
 if (missing.length) throw new Error(`Missing reviewed images for shots: ${missing.join(", ")}`);
+// Shots the visual review marked illustrative carry an on-screen label (generated-media provenance).
+const review = (await readFile(resolve(dir, "images", "review.json"), "utf8").then(JSON.parse, () => ({}))) as {
+  picks?: Record<string, { illustrative?: boolean }>;
+};
+const labels = Object.fromEntries(
+  Object.entries(review.picks ?? {}).flatMap(([id, p]) => (p.illustrative ? [[id, "Illustration"]] : [])),
+);
 const result = await assemble({
   dir,
   script: job.script,
   take: (id, takes) => (picks[id] && takes.includes(picks[id]) ? picks[id] : takes[0]),
   music: values.music && resolve(values.music),
   fontsDir: resolve("assets/fonts"),
+  labels,
 });
 console.log(`[assemble] ${result.out} (${result.seconds.toFixed(1)} s)`);
