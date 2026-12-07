@@ -26,7 +26,7 @@ Web research only; no provider was called. Most figures come from secondary sour
 | Groq | 30 RPM / 1,000 per day per model today; one source reports a cut to 10 RPM / 100 per day per model from 14 Dec 2026 | Low (unconfirmed by Groq) | Fallback only; re-check after 14 Dec |
 | OpenRouter `:free` | ~50 requests/day without credits | Low | Last fallback |
 | Cloudflare Workers AI | 10,000 neurons/day shared across models; FLUX.1-schnell ~4.8 neurons per 512² tile | High (official pricing page) | Backgrounds/props: fits |
-| Kaggle | ~30 GPU h/week (floating, resets weekly), 12 h sessions; P100 availability unclear | Medium | Hero shots, music, lip-sync: tight, measured in Phase 0.5 |
+| Kaggle | 30 GPU h/week confirmed via `kaggle quota` on 7 Dec 2026 (resets Saturday 00:00 UTC); 12 h sessions; only GPU is T4 ×2 (P100 retired per Kaggle CLI 2.2.5). GPU access requires Kaggle identity (Persona) verification in addition to phone verification; unverified API-pushed GPU runs stay QUEUED with no error | High | Hero shots, music, lip-sync: tight, measured in Phase 0.5 |
 | GitHub Actions (public repo) | Unlimited standard-runner minutes | High | Orchestration |
 | Buffer free | 3 channels, 10 scheduled posts per channel at a time; API 1 key, ~3,000 requests/30 days | Medium | 2 channels × 3–4/day: fits if submitted daily |
 
