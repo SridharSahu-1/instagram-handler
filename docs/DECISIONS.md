@@ -23,3 +23,18 @@ Channels will be monetized, so only tools whose code and weights allow commercia
 | Subtitle timing | faster-whisper (MIT) + Whisper weights (MIT) | — |
 
 Reference reads: [lip-sync license guide](https://tomodahinata.com/en/blog/ai-lip-sync-talking-head-model-selection-guide-2026), [MuseTalk repository](https://github.com/TMElyralab/MuseTalk), [open-source Hindi TTS licences](https://www.sonexlabs.com/blog/best-open-source-hindi-tts), [open-source TTS by license](https://www.cartesia.ai/learn/open-source-tts).
+
+## Voice bake-off result — 7 December 2026
+
+Owner listened to 25 samples (round 1 Kokoro-82M, round 2 Indic Parler-TTS with per-role style prompts; scripts in `kaggle/`) and approved this pool. Everything else from the two rounds is rejected.
+
+| Role | Approved voices | Default |
+| --- | --- | --- |
+| Comedy mom (Hindi) | Parler Rani, Kokoro hm_psi | Parler Rani |
+| Comedy son (Hindi) | Parler Rohit, Kokoro hm_psi | Parler Rohit |
+| Hinglish education | Parler Divya, Parler Rohit, Kokoro hm_psi | Parler Divya |
+| English education | Kokoro af_heart, Parler Mary | Kokoro af_heart |
+
+Defaults favor Parler for comedy because two characters need two distinct voices in one scene (Kokoro hm_psi was approved for both mom and son) and Parler takes acting-style prompts. Kokoro hm_psi stays as the fast fallback. The education defaults are provisional until the Phase 0.5 prototype Reels are reviewed. Parler takes ~2 min per clip on Kaggle CPU, so production renders it on the T4 GPU.
+
+Kaggle constraints found: API-started runs cannot read notebook secrets (HTTP 400), so gated weights are cached once by the owner-run `kaggle/model-cache` notebook and attached as a kernel source. The batch GPU queue holds at most 2 sessions, and queued versions count against that limit.
