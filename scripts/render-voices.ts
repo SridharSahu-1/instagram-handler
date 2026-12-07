@@ -14,13 +14,14 @@ const { positionals, values } = parseArgs({
   options: { gpu: { type: "boolean", default: false }, takes: { type: "string", default: "2" } },
 });
 const dir = resolve(positionals[0] ?? "");
-const job = JSON.parse(await readFile(resolve(dir, "script.json"), "utf8")) as Script & {
+const job = JSON.parse(await readFile(resolve(dir, "script.json"), "utf8")) as {
   channel: "comedy" | "education";
+  script: Script;
   passed: boolean;
 };
 if (!job.passed) throw new Error("This script did not pass the critic; do not spend render time on it.");
 const bible = bibles[job.channel];
-const lines = job.shots.flatMap((shot) =>
+const lines = job.script.shots.flatMap((shot) =>
   shot.lines.map((line, i) => {
     const character = bible.cast.find((c) => c.id === line.speaker) ?? bible.cast[0];
     return {
